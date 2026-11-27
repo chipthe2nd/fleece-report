@@ -12,9 +12,8 @@ decision or action from Chip before the agent can finish them.
    superflex, TE premium, 3+ team trades, leagues with zero trades, leagues
    mid-playoffs. Fix anything that breaks or reads wrong. **[Chip]** send a few
    real league IDs from friends' leagues to test with.
-3. **Link previews for group chats.** Open Graph / Twitter tags and a preview
-   image so a shared link (and a shared `#trade-N` card link) looks good in
-   iMessage, GroupMe, and Sleeper chat.
+3. **[Chip] Live site address for link previews.** v5.3 shipped the card
+   with a relative image path; send the URL to make it absolute + add og:url.
 4. **Privacy Policy + Terms pages (drafts).** Must exist before collecting
    emails. Agent drafts plain-English pages and links them in the footer;
    **[Chip]** reviews and approves the wording.
@@ -43,6 +42,10 @@ decision or action from Chip before the agent can finish them.
 
 ## Later — roadmap
 
+- **[Chip] Per-league / per-trade preview cards** ("Trade 5: lennysins
+  fleeced ReedH01" in the unfurl). Needs a Netlify Function (backend) — breaks
+  the static-only rule, so it's your call.
+
 - Single-trade lookup (funnel / shareability).
 - Retroactive draft grading (proprietary ADP baseline).
 - Dynasty support (needs offseason trade ingestion + pick scoring first).
@@ -60,6 +63,9 @@ decision or action from Chip before the agent can finish them.
 - Trade IQ: dropped per the Phase 2 back-test unless Chip wants it back.
 
 ## Done
+
+- v5.3 (Nov 27): link previews — preview card image, Open Graph/Twitter tags,
+  FR icon, league name in the tab title.
 
 - v5.2 (Nov 27): first-visit "How it works" panel; clear messages for invite
   links, other sites, short numbers, other sports; user IDs and draft links

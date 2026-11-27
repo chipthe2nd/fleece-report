@@ -919,6 +919,9 @@
     errShortNumber: (n) => `${n} is too short to be a Sleeper league ID — those run 18 or 19 digits. If it’s from ESPN or Yahoo, we only read Sleeper leagues for now. Otherwise, type your Sleeper username.`,
     errSport: (sport) => `That’s a Sleeper ${String(sport).toUpperCase()} league. The Fleece Report only grades football trades. Paste an NFL league, or type your username and pick one.`,
 
+    // v5.3: browser-tab / share-sheet title once a report is on screen.
+    docTitle: (name, season) => `${name} ${season}: every trade, graded — The Fleece Report`,
+
     // v5.2: first-visit panel, shown before any report is on screen.
     welcomeKicker: 'How it works',
     welcomeSteps: [
