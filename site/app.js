@@ -42,14 +42,25 @@
     return m ? m[0] : String(raw).trim();
   }
 
+  // v5.2: links from other fantasy sites, so we can say "Sleeper only"
+  // instead of "that's not a username".
+  const OTHER_SITES = [
+    [/espn\./i, 'ESPN'], [/yahoo\./i, 'Yahoo'], [/nfl\.com/i, 'NFL.com'],
+    [/cbssports\./i, 'CBS'], [/fleaflicker\./i, 'Fleaflicker'],
+    [/myfantasyleague\./i, 'MFL'], [/fantrax\./i, 'Fantrax'],
+  ];
+
   // v5.1: what did they type? A league ID / league link, a Sleeper
-  // username, or neither.
+  // username, or neither. v5.2 adds invite links, other sites, short numbers.
   function classifyInput(raw) {
     const v = String(raw || '').trim();
     if (!v) return null;
+    if (/sleeper\.(com|app)\/i\//i.test(v)) return { kind: 'invite', value: v };
+    for (const [re, site] of OTHER_SITES) if (re.test(v)) return { kind: 'othersite', value: site };
     const id = v.match(/\d{10,25}/);
     if (id) return { kind: 'league', value: id[0] };
     const name = v.replace(/^@/, '');
+    if (/^\d+$/.test(name)) return { kind: 'short', value: name };
     if (/^[A-Za-z0-9_]{2,40}$/.test(name)) return { kind: 'user', value: name };
     return { kind: 'bad', value: v };
   }
@@ -104,6 +115,9 @@
     if (!c) return;
     if (c.kind === 'league') analyzeLeague(c.value);
     else if (c.kind === 'user') lookupUser(c.value);
+    else if (c.kind === 'invite') window.SleeperRender.renderError(root, C.errInvite);
+    else if (c.kind === 'othersite') window.SleeperRender.renderError(root, C.errOtherSite(c.value));
+    else if (c.kind === 'short') window.SleeperRender.renderError(root, C.errShortNumber(c.value));
     else window.SleeperRender.renderError(root, C.errBadInput);
   }
 
@@ -119,6 +133,7 @@
     running = true;
     goBtn.disabled = true;
     currentPastedId = leagueId;
+    let next = null; // v5.2: where to go if this number turns out not to be a league
 
     const R = window.SleeperRender;
     R.renderLoading(root, { detail: 'Looking up the league…' });
@@ -168,14 +183,25 @@
       }
     } catch (err) {
       clearInterval(blurbTimer);
+      // v5.2: a long number that isn't a league is usually a user ID or a
+      // draft link. Follow it instead of giving up.
+      if (err && err.kind === 'notfound' && !seasonLeagueId) {
+        let found = null;
+        try { found = await window.SleeperFetch.identifyId(leagueId); } catch (e) { /* fall through */ }
+        if (found) { next = found; return; }
+      }
       const msg = err && err.kind === 'notfound' ? C.errNotFound(extractLeagueId(leagueId))
         : err && err.kind === 'network' ? C.errNetwork
-          : (err && err.message) || 'Something went sideways. Try again.';
+          : err && err.kind === 'sport' ? C.errSport(err.sport)
+            : (err && err.message) || 'Something went sideways. Try again.';
       window.SleeperRender.renderError(root, msg);
-      if (window.console && console.error) console.error(err);
+      const expected = err && (err.kind === 'notfound' || err.kind === 'sport' || err.kind === 'badinput');
+      if (!expected && window.console && console.error) console.error(err);
     } finally {
       running = false;
       goBtn.disabled = false;
+      if (next && next.kind === 'user') { input.value = next.username; lookupUser(next.username); }
+      else if (next && next.kind === 'draft') { input.value = next.leagueId; analyzeLeague(next.leagueId); }
     }
   }
 
@@ -206,6 +232,8 @@
       // A season in the URL is a year; fetch.js matches it against the chain.
       const season = qs.get('season');
       analyzeLeague(input.value, season && /^\d{4}$/.test(season) ? season : undefined);
+    } else {
+      window.SleeperRender.renderWelcome(root);
     }
-  } catch (e) { /* ignore */ }
+  } catch (e) { window.SleeperRender.renderWelcome(root); }
 })();

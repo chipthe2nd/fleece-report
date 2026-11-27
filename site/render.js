@@ -169,6 +169,38 @@
   }
 
   /**
+   * v5.2: first-visit panel — what this is, how to get in, how long it
+   * takes. Replaced by the loading screen as soon as anything runs.
+   */
+  function renderWelcome(root) {
+    const C2 = global.SleeperCopy.STRINGS;
+    root.replaceChildren();
+    const box = el('section', 'panel welcome-panel');
+    box.appendChild(el('div', 'welcome-kicker', C2.welcomeKicker));
+    const ol = el('ol', 'welcome-steps');
+    C2.welcomeSteps.forEach(([title, body], i) => {
+      const li = el('li', 'welcome-step');
+      li.appendChild(el('span', 'welcome-num mono', String(i + 1).padStart(2, '0')));
+      const txt = el('div', 'welcome-txt');
+      txt.appendChild(el('strong', 'welcome-title', title));
+      txt.appendChild(el('span', 'welcome-body', body));
+      li.appendChild(txt);
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+    const det = el('details', 'welcome-find');
+    det.appendChild(el('summary', 'welcome-find-title', C2.findTitle));
+    const dl = el('dl', 'welcome-find-list');
+    for (const [term, desc] of C2.findSteps) {
+      dl.appendChild(el('dt', null, term));
+      dl.appendChild(el('dd', null, desc));
+    }
+    det.appendChild(dl);
+    box.appendChild(det);
+    root.appendChild(box);
+  }
+
+  /**
    * v5.1: a username matched several leagues. One button per league; the
    * caller decides what a pick does.
    */
@@ -881,7 +913,7 @@
   }
 
   const api = {
-    renderResults, renderLoading, updateLoading, renderError, renderLeaguePicker,
+    renderResults, renderLoading, updateLoading, renderError, renderLeaguePicker, renderWelcome,
     renderEmptySeason, seasonPicker, makeNames, NAME_MODE,
     revealLinkedTrade, tradeUrl, tradeAnchor,
   };

@@ -11,3 +11,6 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
   reaching the live season. Built v5.1: forward season walk + username
   lookup. 0 grade changes; check.sh PASS. Chip confirmed FLEECED stays
   A vs D-or-F.
+- 2026-11-27 (live with Chip): first-time visitor pass → v5.2 (stacked on
+  v5.1, PR #1). How-it-works panel + wrong-input handling. 0 grade changes;
+  check.sh PASS; 26/26 headless cases.

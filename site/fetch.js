@@ -223,6 +223,14 @@
         }
         break;
       }
+      // v5.2: a Sleeper league for another sport (NBA, LoL…) has the same
+      // ID shape. Say so instead of grading it as football.
+      if (hop === 0 && lg.sport && lg.sport !== 'nfl') {
+        const err = new Error(`That's a Sleeper ${lg.sport} league.`);
+        err.kind = 'sport';
+        err.sport = lg.sport;
+        throw err;
+      }
       chain.push(chainEntry(lg, currentSeason));
       id = lg.previous_league_id ? String(lg.previous_league_id) : null;
     }
@@ -296,6 +304,20 @@
       cur = entry;
     }
     return out;
+  }
+
+  /**
+   * v5.2: a long number that isn't a league. People paste their user ID or a
+   * draft link (sleeper.com/draft/nfl/<id>) about as often as a league link.
+   * Returns { kind: 'user', username } | { kind: 'draft', leagueId } | null.
+   */
+  async function identifyId(id) {
+    id = String(id).trim();
+    const user = await getSoft(`${API}/user/${id}`);
+    if (user && user.user_id) return { kind: 'user', username: user.username || user.display_name };
+    const draft = await getSoft(`${API}/draft/${id}`);
+    if (draft && draft.league_id) return { kind: 'draft', leagueId: String(draft.league_id) };
+    return null;
   }
 
   /**
@@ -872,7 +894,7 @@
   }
 
   const api = {
-    loadLeague, loadSeasonChain, defaultSeason, findNewerSeasons, findUserLeagues, newestSeason,
+    loadLeague, loadSeasonChain, defaultSeason, findNewerSeasons, findUserLeagues, newestSeason, identifyId,
     buildOwnership, dedupeTrades, championshipWeek, bracketRounds, roundWeeks, pointsFor,
     effectiveWeek, kickoffThursday, lastFinalWeek,
     SKILL, LAST_WEEK,

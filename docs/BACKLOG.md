@@ -6,11 +6,8 @@ decision or action from Chip before the agent can finish them.
 
 ## Now — launch the season recap to other leagues (before championship week)
 
-1. **First-time visitor pass.** Someone outside Cam's League lands cold: what is
-   this, where do I find my Sleeper league ID (step-by-step, with the share-link
-   format Sleeper uses — v5.1 added username lookup, so this is mostly copy
-   now), what happens next, how long it takes. Tighten the
-   landing copy and the error states for bad / private / non-Sleeper IDs.
+1. **[Chip] In-app steps for finding a league ID** (v5.2 covers sleeper.com
+   on a computer and usernames). One line in `copy.js` `findSteps`.
 2. **Stress-test unfamiliar league shapes.** 12- and 14-team, full PPR,
    superflex, TE premium, 3+ team trades, leagues with zero trades, leagues
    mid-playoffs. Fix anything that breaks or reads wrong. **[Chip]** send a few
@@ -63,6 +60,10 @@ decision or action from Chip before the agent can finish them.
 - Trade IQ: dropped per the Phase 2 back-test unless Chip wants it back.
 
 ## Done
+
+- v5.2 (Nov 27): first-visit "How it works" panel; clear messages for invite
+  links, other sites, short numbers, other sports; user IDs and draft links
+  now resolve.
 
 - v5.1 (Nov 27): old league IDs open the live season; Sleeper username
   lookup with a league picker. Follow-ups: "back to your leagues" link
