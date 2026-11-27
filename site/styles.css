@@ -173,6 +173,31 @@ h1.title .title-gold { color: var(--gold-bright); }
 }
 .loading-blurb { margin-top: 14px; font-size: 13px; font-style: italic; color: var(--paper-faint); min-height: 20px; }
 
+/* ------------------------------------------------ first visit (v5.2) */
+
+.welcome-panel { margin: 40px auto 0; max-width: 560px; padding: 28px 30px 24px; }
+.welcome-kicker {
+  text-align: center; font-family: var(--display); font-weight: 600;
+  text-transform: uppercase; letter-spacing: .3em; font-size: 13px; color: var(--gold);
+}
+.welcome-steps { list-style: none; margin: 18px 0 0; padding: 0; }
+.welcome-step {
+  display: flex; gap: 14px; align-items: baseline;
+  padding: 12px 0; border-top: 1px solid rgba(201,164,76,.22);
+}
+.welcome-step:first-child { border-top: 0; }
+.welcome-num { color: var(--gold); font-size: 13px; flex: none; }
+.welcome-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.welcome-title { font-family: var(--display); font-weight: 700; font-size: 19px; letter-spacing: .02em; color: var(--paper); }
+.welcome-body { font-size: 14px; line-height: 1.45; color: var(--paper-dim); }
+.welcome-find { margin-top: 10px; border-top: 1px solid var(--gold-dim); padding-top: 12px; }
+.welcome-find-title {
+  cursor: pointer; font-size: 14px; font-weight: 600; color: var(--gold-bright);
+}
+.welcome-find-list { margin: 10px 0 0; }
+.welcome-find-list dt { margin-top: 10px; font-weight: 600; font-size: 14px; color: var(--paper); }
+.welcome-find-list dd { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--paper-dim); overflow-wrap: anywhere; }
+
 /* ------------------------------------------------- league picker (v5.1) */
 
 .pick-panel { margin: 48px auto 0; max-width: 560px; padding: 30px; text-align: center; }

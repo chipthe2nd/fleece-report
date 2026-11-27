@@ -913,7 +913,25 @@
       (n) => `${n} managers spent an entire season looking at each other's rosters and said: no thanks. Zero trades. This league has the risk appetite of a savings account.`,
       (n) => `Not one trade ${ALL()}. ${n} managers, dozens of injuries, at least one 1–4 start — and everyone just… held. The ledger is empty. The group chat must be, too.`,
     ],
-    errNotFound: (id) => `Sleeper has no league with ID ${id}. Double-check the number — it’s the long ID in your league’s URL on sleeper.com.`,
+    errNotFound: (id) => `Sleeper has no league, user or draft with ID ${id}. Double-check the number, or just type your Sleeper username instead.`,
+    errInvite: 'That’s a Sleeper invite link. It doesn’t carry the league ID, so it’s a dead end here. Type your Sleeper username instead and pick the league from the list.',
+    errOtherSite: (site) => `That’s ${/^[AEFIMNOS]/.test(site) ? 'an' : 'a'} ${site} link. The Fleece Report only reads Sleeper leagues for now, so your ${site} league’s crimes go unpunished. For now.`,
+    errShortNumber: (n) => `${n} is too short to be a Sleeper league ID — those run 18 or 19 digits. If it’s from ESPN or Yahoo, we only read Sleeper leagues for now. Otherwise, type your Sleeper username.`,
+    errSport: (sport) => `That’s a Sleeper ${String(sport).toUpperCase()} league. The Fleece Report only grades football trades. Paste an NFL league, or type your username and pick one.`,
+
+    // v5.2: first-visit panel, shown before any report is on screen.
+    welcomeKicker: 'How it works',
+    welcomeSteps: [
+      ['Type your Sleeper username.', 'Or paste a league ID or a league link from sleeper.com. Sleeper leagues only, for now.'],
+      ['We pull every trade.', 'Straight from Sleeper’s public league data. No login, nothing saved. Takes about 10 seconds the first time, quicker after.'],
+      ['Every trade gets a letter.', 'Who won, who got fleeced, and the player who settled it. Mid-season, grades run through the last finished week and can still move.'],
+    ],
+    findTitle: 'Where do I find my username or league ID?',
+    findSteps: [
+      ['Username', 'Your Sleeper username, the one on your profile. Not your team name.'],
+      ['League link', 'On a computer, open sleeper.com, go to your league and copy the address bar. It looks like sleeper.com/leagues/1389755258460176384/matchup. Paste the whole thing; we’ll find the number.'],
+      ['Invite links won’t work', 'Links that look like sleeper.com/i/… don’t contain the league ID. Use your username instead.'],
+    ],
     errNoUser: (name) => `Sleeper has never heard of “${name}”. Usernames are the handle on your Sleeper profile, not your display name or team name. Or paste a league ID instead.`,
     errNoLeagues: (name, season) => `${name} isn’t in any ${season} NFL leagues on Sleeper. Paste a league ID instead — it’s the long number in the league’s link on sleeper.com.`,
     errBadInput: 'That’s not a Sleeper username or league ID. Usernames are letters, numbers and underscores; league IDs are a long number, like 1389755258460176384.',

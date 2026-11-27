@@ -24,6 +24,12 @@ const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!
   let kind = null;
   try { await F.findUserLeagues('zz-no-such-sleeper-user-9137'); } catch (e) { kind = e.kind; }
   ok(kind === 'nouser', 'unknown username → nouser');
+  // v5.2: numbers that aren't leagues
+  const asUser = await F.identifyId('1131244029334876160');
+  ok(asUser && asUser.kind === 'user' && asUser.username === 'chipbloch', 'user ID → chipbloch');
+  const asDraft = await F.identifyId('1389755258460176385');
+  ok(asDraft && asDraft.kind === 'draft' && asDraft.leagueId === CAMS_2026, 'draft ID → Cam’s 2026 league');
+  ok((await F.identifyId('1000000000000000001')) === null, 'unknown number → null');
   console.log(fails ? `\nseason lookups: ${fails} FAIL` : '\nseason lookups: PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error('ERR', e); process.exit(1); });
