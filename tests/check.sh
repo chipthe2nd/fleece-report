@@ -9,3 +9,4 @@ BASE="$(mktemp -d)"
 git archive "$REF" site | tar -x -C "$BASE"
 for f in site/*.js; do node --check "$f"; done
 BASE_DIR="$BASE/site" HEAD_DIR="site" node tests/regress.js
+node tests/seasons.js

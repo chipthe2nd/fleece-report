@@ -25,9 +25,10 @@
       <div class="intake">
         <form class="intake-row" id="league-form">
           <label class="sr-only" for="league-input" id="input-label"></label>
-          <input id="league-input" name="league" inputmode="numeric" autocomplete="off" spellcheck="false">
+          <input id="league-input" name="league" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="input-hint">
           <button type="submit" id="go-btn"></button>
         </form>
+        <p class="input-hint" id="input-hint"></p>
         <p class="example-line">
           <span id="example-lead"></span>
           <button type="button" id="example-btn"></button>

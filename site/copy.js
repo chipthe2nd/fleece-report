@@ -832,10 +832,11 @@
 
   const STRINGS = {
     tagline: 'Every trade. Graded in hindsight. No appeals.',
-    inputLabel: 'Sleeper league ID',
-    inputPlaceholder: 'Paste a Sleeper league ID…',
+    inputLabel: 'Sleeper username or league ID',
+    inputPlaceholder: 'Sleeper username or league ID',
+    inputHint: 'Your Sleeper username works. So does a league ID or a league link from sleeper.com.',
     go: 'Run the report',
-    exampleLead: 'No ID handy?',
+    exampleLead: 'Just looking?',
     exampleLink: 'See a real league’s season',
 
     // Season picker.
@@ -913,6 +914,18 @@
       (n) => `Not one trade ${ALL()}. ${n} managers, dozens of injuries, at least one 1–4 start — and everyone just… held. The ledger is empty. The group chat must be, too.`,
     ],
     errNotFound: (id) => `Sleeper has no league with ID ${id}. Double-check the number — it’s the long ID in your league’s URL on sleeper.com.`,
+    errNoUser: (name) => `Sleeper has never heard of “${name}”. Usernames are the handle on your Sleeper profile, not your display name or team name. Or paste a league ID instead.`,
+    errNoLeagues: (name, season) => `${name} isn’t in any ${season} NFL leagues on Sleeper. Paste a league ID instead — it’s the long number in the league’s link on sleeper.com.`,
+    errBadInput: 'That’s not a Sleeper username or league ID. Usernames are letters, numbers and underscores; league IDs are a long number, like 1389755258460176384.',
+    pickKicker: 'Pick a league',
+    pickTitle: (name) => `${name}’s leagues`,
+    pickNote: (n, season) => `Found ${n} leagues for the ${season} season. Pick one to grade its trades.`,
+    pickMeta: (l) => [
+      `${l.teams} teams`,
+      l.status === 'complete' ? 'final'
+        : l.live && l.finalWeeks >= 1 ? `live · thru wk ${Math.min(l.finalWeeks, 18)}`
+          : 'not started',
+    ].join(' · '),
     errNetwork: 'Couldn’t reach Sleeper. Check your connection and try again — the ledger will wait.',
     loadingBlurbs: [
       'Reading the fine print…',

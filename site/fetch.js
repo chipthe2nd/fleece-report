@@ -14,6 +14,10 @@
  *     rosters, so waiver moves between trades don't break lineage.
  *   - drops is the authoritative "who gave up what" map in multi-team trades.
  *
+ * New in v5.1:
+ *   - The season chain also walks FORWARD, so last year's ID finds this
+ *     year's league. findUserLeagues() accepts a Sleeper username.
+ *
  * New in v4:
  *   - SEASON CHAIN. previous_league_id is walked backward so the caller can
  *     analyze a completed season instead of whatever season the pasted ID
@@ -219,24 +223,122 @@
         }
         break;
       }
-      chain.push({
-        leagueId: String(lg.league_id),
-        season: String(lg.season),
-        name: lg.name,
-        status: lg.status,
-        // "Playable" means there is a real chance this season has games in it.
-        // A season Sleeper still calls pre_draft/drafting has nothing to grade.
-        complete: lg.status === 'complete',
-        isCurrentSeason: String(lg.season) === currentSeason,
-        // v5.0: in_season / post_season means real games have been played.
-        live: lg.status === 'in_season' || lg.status === 'post_season',
-        finalWeeks: lg.status === 'complete' ? 99 : lastFinalWeek(lg.season),
-      });
+      chain.push(chainEntry(lg, currentSeason));
       id = lg.previous_league_id ? String(lg.previous_league_id) : null;
     }
 
+    // v5.1: walk FORWARD too. Pasting last year's ID (a bookmark, an old
+    // share link) used to strand people in that season — the live one never
+    // showed up in the picker. Failure here is never fatal.
+    try {
+      const newer = await findNewerSeasons(chain[0], newestSeason(state), onProgress, currentSeason);
+      if (newer.length) chain.unshift(...newer);
+    } catch (e) { /* keep the backward chain */ }
+
     _chainCache.set(leagueId, chain);
     return chain;
+  }
+
+  function chainEntry(lg, currentSeason) {
+    return {
+      leagueId: String(lg.league_id),
+      season: String(lg.season),
+      name: lg.name,
+      status: lg.status,
+      // "Playable" means there is a real chance this season has games in it.
+      // A season Sleeper still calls pre_draft/drafting has nothing to grade.
+      complete: lg.status === 'complete',
+      // A renewed league for next year (offseason) counts as current too.
+      isCurrentSeason: Number(lg.season) >= Number(currentSeason),
+      // v5.0: in_season / post_season means real games have been played.
+      live: lg.status === 'in_season' || lg.status === 'post_season',
+      finalWeeks: lg.status === 'complete' ? 99 : lastFinalWeek(lg.season),
+    };
+  }
+
+  // The newest season Sleeper has leagues for. In the offseason
+  // league_create_season runs a year ahead of season (renewed leagues).
+  function newestSeason(state) {
+    const a = Number(state.season) || 0;
+    const b = Number(state.league_create_season) || 0;
+    return String(Math.max(a, b) || new Date().getUTCFullYear());
+  }
+
+  /**
+   * v5.1: find the seasons AFTER `newest` (renewals point back at it through
+   * previous_league_id, but nothing points forward). Sleeper has no
+   * "next league" endpoint, so ask a few of the league's managers which
+   * leagues they're in next season and pick the one that names this league
+   * as its predecessor. Commissioner first — they're the one who renewed it.
+   * Returns newest-first entries, possibly empty.
+   */
+  async function findNewerSeasons(newest, ceiling, onProgress, currentSeason) {
+    onProgress = onProgress || (() => {});
+    currentSeason = currentSeason || ceiling;
+    const out = [];
+    let cur = newest;
+    for (let hop = 0; hop < 5 && cur && Number(cur.season) < Number(ceiling); hop++) {
+      const nextSeason = String(Number(cur.season) + 1);
+      onProgress({ stage: 'chain', detail: `Checking for a ${nextSeason} season…` });
+      const users = (await getSoft(`${API}/league/${cur.leagueId}/users`)) || [];
+      users.sort((a, b) => (b.is_owner ? 1 : 0) - (a.is_owner ? 1 : 0));
+      const ask = users.slice(0, 4).filter((u) => u && u.user_id);
+      const lists = await Promise.all(ask.map((u) =>
+        getSoft(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`)));
+      let found = null;
+      for (const lgs of lists) {
+        found = (lgs || []).find((l) => l && String(l.previous_league_id) === cur.leagueId);
+        if (found) break;
+      }
+      if (!found) break;
+      const entry = chainEntry(found, currentSeason);
+      out.unshift(entry);
+      cur = entry;
+    }
+    return out;
+  }
+
+  /**
+   * v5.1: a Sleeper username instead of a league ID. Returns the user and
+   * their NFL leagues for the newest season (falling back one season if
+   * they're not in any yet). Nothing is stored; these are the same public
+   * endpoints the rest of the app uses.
+   */
+  async function findUserLeagues(username, onProgress) {
+    onProgress = onProgress || (() => {});
+    const name = String(username).trim().replace(/^@/, '');
+    onProgress({ stage: 'chain', detail: `Looking up ${name}…` });
+    const user = await getJSON(`${API}/user/${encodeURIComponent(name)}`, 'that username')
+      .catch((e) => { if (e.kind === 'notfound') return null; throw e; });
+    if (!user || !user.user_id) {
+      const err = new Error('no user');
+      err.kind = 'nouser';
+      err.username = name;
+      throw err;
+    }
+    const state = await nflState();
+    const newest = Number(newestSeason(state));
+    let season = newest;
+    let leagues = [];
+    for (const s of [newest, newest - 1]) {
+      onProgress({ stage: 'chain', detail: `Finding ${user.display_name || name}’s ${s} leagues…` });
+      leagues = (await getJSON(`${API}/user/${user.user_id}/leagues/nfl/${s}`, 'their leagues')) || [];
+      season = s;
+      if (leagues.length) break;
+    }
+    return {
+      username: user.display_name || user.username || name,
+      season: String(season),
+      leagues: leagues.map((l) => ({
+        leagueId: String(l.league_id),
+        name: l.name,
+        season: String(l.season),
+        status: l.status,
+        teams: l.total_rosters,
+        live: l.status === 'in_season' || l.status === 'post_season',
+        finalWeeks: l.status === 'complete' ? 99 : lastFinalWeek(l.season),
+      })).sort((a, b) => String(a.name).localeCompare(String(b.name))),
+    };
   }
 
   /**
@@ -770,7 +872,7 @@
   }
 
   const api = {
-    loadLeague, loadSeasonChain, defaultSeason,
+    loadLeague, loadSeasonChain, defaultSeason, findNewerSeasons, findUserLeagues, newestSeason,
     buildOwnership, dedupeTrades, championshipWeek, bracketRounds, roundWeeks, pointsFor,
     effectiveWeek, kickoffThursday, lastFinalWeek,
     SKILL, LAST_WEEK,
