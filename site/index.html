@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=ai-legible&utm_source=comment&utm_medium=referral&utm_id=23172cc3-3dbd-42c7-9f96-44bc046fb725
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+<meta name="hosting-provider" content="Netlify">
+<meta name="netlify-deploy" content="https://netlify.new/?utm_campaign=ai-legible&amp;utm_source=meta&amp;utm_medium=referral&amp;utm_id=23172cc3-3dbd-42c7-9f96-44bc046fb725">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Fleece Report — retroactive Sleeper trade grades</title>
+  <meta name="description" content="Paste a Sleeper league ID. Get every trade graded in hindsight — who won, who got fleeced, and by exactly how much.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <div class="mast-rule"><span>Est. in hindsight</span></div>
+      <h1 class="title">The Fleece <span class="title-gold">Report</span></h1>
+      <p class="tagline" id="tagline"></p>
+
+      <div class="intake">
+        <form class="intake-row" id="league-form">
+          <label class="sr-only" for="league-input" id="input-label"></label>
+          <input id="league-input" name="league" inputmode="numeric" autocomplete="off" spellcheck="false">
+          <button type="submit" id="go-btn"></button>
+        </form>
+        <p class="example-line">
+          <span id="example-lead"></span>
+          <button type="button" id="example-btn"></button>
+        </p>
+      </div>
+    </header>
+
+    <main id="app" aria-live="polite"></main>
+
+    <footer class="site-foot">
+      Built from Sleeper’s public API. Not affiliated with Sleeper. Grades are
+      hindsight, which is the whole point.
+    </footer>
+  </div>
+
+  <script src="fetch.js"></script>
+  <script src="scoring.js"></script>
+  <script src="copy.js"></script>
+  <script src="render.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

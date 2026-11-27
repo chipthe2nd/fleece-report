@@ -1,0 +1,4 @@
+# Netlify: publish only the app, never tests or docs.
+[build]
+  publish = "site"
+  command = ""
