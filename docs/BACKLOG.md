@@ -8,7 +8,8 @@ decision or action from Chip before the agent can finish them.
 
 1. **First-time visitor pass.** Someone outside Cam's League lands cold: what is
    this, where do I find my Sleeper league ID (step-by-step, with the share-link
-   format Sleeper uses), what happens next, how long it takes. Tighten the
+   format Sleeper uses — v5.1 added username lookup, so this is mostly copy
+   now), what happens next, how long it takes. Tighten the
    landing copy and the error states for bad / private / non-Sleeper IDs.
 2. **Stress-test unfamiliar league shapes.** 12- and 14-team, full PPR,
    superflex, TE premium, 3+ team trades, leagues with zero trades, leagues
@@ -62,6 +63,10 @@ decision or action from Chip before the agent can finish them.
 - Trade IQ: dropped per the Phase 2 back-test unless Chip wants it back.
 
 ## Done
+
+- v5.1 (Nov 27): old league IDs open the live season; Sleeper username
+  lookup with a league picker. Follow-ups: "back to your leagues" link
+  after picking; forward walk only asks 4 managers.
 
 - v5.0 (Nov 21): mid-season support, including season-picker / default-season
   fixes. **[Chip]** confirm this closed the P0 season-selector bug.

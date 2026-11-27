@@ -6,3 +6,8 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
   `~/Downloads/fleece-fixtures`. Harness generalized to compare against the last
   commit; `tests/check.sh` passes on 4 leagues (0 grade changes, 0 zero-sum,
   0 oracle mismatches). Daily agent set up (Mon–Sat 8:15am CT).
+- 2026-11-27 (live with Chip): Chip reported mid-season never worked for
+  him. Repo code graded Cam's 2026 fine; the real bug was old IDs never
+  reaching the live season. Built v5.1: forward season walk + username
+  lookup. 0 grade changes; check.sh PASS. Chip confirmed FLEECED stays
+  A vs D-or-F.

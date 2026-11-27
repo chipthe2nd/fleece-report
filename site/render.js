@@ -169,6 +169,32 @@
   }
 
   /**
+   * v5.1: a username matched several leagues. One button per league; the
+   * caller decides what a pick does.
+   */
+  function renderLeaguePicker(root, found, onPick) {
+    const C2 = global.SleeperCopy.STRINGS;
+    root.replaceChildren();
+    const box = el('section', 'panel pick-panel');
+    box.appendChild(el('div', 'pick-kicker', C2.pickKicker));
+    box.appendChild(el('h2', 'pick-title', C2.pickTitle(found.username)));
+    box.appendChild(el('p', 'pick-note', C2.pickNote(found.leagues.length, found.season)));
+    const list = el('div', 'pick-list');
+    for (const l of found.leagues) {
+      const b = el('button', 'pick-opt');
+      b.type = 'button';
+      b.appendChild(el('span', 'pick-name', l.name));
+      b.appendChild(el('span', 'pick-meta mono', C2.pickMeta(l)));
+      b.addEventListener('click', () => onPick(l));
+      list.appendChild(b);
+    }
+    box.appendChild(list);
+    root.appendChild(box);
+    const first = list.querySelector('button');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  /**
    * A season with nothing in it. v3 rendered this as a page of zeroes, which
    * is how two testers concluded the app was broken.
    */
@@ -855,7 +881,7 @@
   }
 
   const api = {
-    renderResults, renderLoading, updateLoading, renderError,
+    renderResults, renderLoading, updateLoading, renderError, renderLeaguePicker,
     renderEmptySeason, seasonPicker, makeNames, NAME_MODE,
     revealLinkedTrade, tradeUrl, tradeAnchor,
   };

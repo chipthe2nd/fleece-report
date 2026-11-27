@@ -8,6 +8,9 @@
  * during the offseason or the opening weeks of a season. fetch.js resolves
  * the league's season chain and defaults to the most recent completed one;
  * the user can pick another from the picker render.js draws.
+ *
+ * v5.1: the box also takes a Sleeper username (lookupUser → league picker),
+ * and an old season's ID now opens the live season (fetch.js walks forward).
  * ========================================================================= */
 (function () {
   'use strict';
@@ -22,6 +25,7 @@
 
   document.getElementById('tagline').textContent = C.tagline;
   document.getElementById('input-label').textContent = C.inputLabel;
+  document.getElementById('input-hint').textContent = C.inputHint;
   input.placeholder = C.inputPlaceholder;
   goBtn.textContent = C.go;
   document.getElementById('example-lead').textContent = C.exampleLead;
@@ -36,6 +40,71 @@
     // Accept a bare ID or a pasted sleeper.com URL.
     const m = String(raw).match(/\d{10,25}/);
     return m ? m[0] : String(raw).trim();
+  }
+
+  // v5.1: what did they type? A league ID / league link, a Sleeper
+  // username, or neither.
+  function classifyInput(raw) {
+    const v = String(raw || '').trim();
+    if (!v) return null;
+    const id = v.match(/\d{10,25}/);
+    if (id) return { kind: 'league', value: id[0] };
+    const name = v.replace(/^@/, '');
+    if (/^[A-Za-z0-9_]{2,40}$/.test(name)) return { kind: 'user', value: name };
+    return { kind: 'bad', value: v };
+  }
+
+  function setUrlParams(params) {
+    try {
+      const url = new URL(window.location.href);
+      for (const k of ['league', 'season', 'user']) url.searchParams.delete(k);
+      for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+      url.hash = '';
+      history.replaceState(null, '', url.toString());
+    } catch (e) { /* file:// or odd contexts — fine */ }
+  }
+
+  /**
+   * v5.1: a username. One league → straight to its report. Several → a
+   * picker. Every lookup is a public Sleeper GET; nothing is stored.
+   */
+  async function lookupUser(username) {
+    if (running) return;
+    running = true;
+    goBtn.disabled = true;
+    const R = window.SleeperRender;
+    R.renderLoading(root, { detail: 'Looking up ' + username + '…' });
+    let found = null;
+    try {
+      found = await window.SleeperFetch.findUserLeagues(username, (p) => R.updateLoading(p));
+    } catch (err) {
+      const msg = err && err.kind === 'nouser' ? C.errNoUser(err.username || username)
+        : err && err.kind === 'network' ? C.errNetwork
+          : (err && err.message) || 'Something went sideways. Try again.';
+      R.renderError(root, msg);
+      // An unknown username is a normal answer, not a bug.
+      if (!(err && err.kind === 'nouser') && window.console && console.error) console.error(err);
+      return;
+    } finally {
+      running = false;
+      goBtn.disabled = false;
+    }
+    if (!found.leagues.length) {
+      R.renderError(root, C.errNoLeagues(found.username, found.season));
+      return;
+    }
+    setUrlParams({ user: username });
+    const pick = (l) => { input.value = l.leagueId; analyzeLeague(l.leagueId); };
+    if (found.leagues.length === 1) pick(found.leagues[0]);
+    else R.renderLeaguePicker(root, found, pick);
+  }
+
+  function submit(raw) {
+    const c = classifyInput(raw);
+    if (!c) return;
+    if (c.kind === 'league') analyzeLeague(c.value);
+    else if (c.kind === 'user') lookupUser(c.value);
+    else window.SleeperRender.renderError(root, C.errBadInput);
   }
 
   /**
@@ -84,6 +153,7 @@
       let linkedHash = '';
       try {
         const url = new URL(window.location.href);
+        url.searchParams.delete('user');
         url.searchParams.set('league', dataset.meta.pastedLeagueId || leagueId);
         url.searchParams.set('season', dataset.meta.season);
         linkedHash = url.hash;
@@ -115,8 +185,7 @@
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const id = extractLeagueId(input.value);
-    if (id) analyzeLeague(id);
+    submit(input.value);
   });
 
   exampleBtn.addEventListener('click', () => {
@@ -128,7 +197,11 @@
   try {
     const qs = new URL(window.location.href).searchParams;
     const lg = qs.get('league');
-    if (lg && /\d{10,25}/.test(lg)) {
+    const user = qs.get('user');
+    if (!lg && user && classifyInput(user) && classifyInput(user).kind === 'user') {
+      input.value = user;
+      lookupUser(classifyInput(user).value);
+    } else if (lg && /\d{10,25}/.test(lg)) {
       input.value = extractLeagueId(lg);
       // A season in the URL is a year; fetch.js matches it against the chain.
       const season = qs.get('season');

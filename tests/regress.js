@@ -64,7 +64,9 @@ function oracle(txs, pid, roster, afterCreated) {
 
   for (const [name, id] of LEAGUES) {
     const [ds8, ds9] = await Promise.all([
-      F8.loadLeague(id, () => {}), F9.loadLeague(id, () => {}),
+      // Pin the exact season: since v5.1 an old ID defaults to the live
+      // season, and these are finished-season golden sets.
+      F8.loadLeague(id, () => {}, { season: id }), F9.loadLeague(id, () => {}, { season: id }),
     ]);
     const a8 = S8.analyze(ds8), a9 = S9.analyze(ds9);
     const txs = await rawTx(ds9.meta.leagueId, ds9.meta.season);
