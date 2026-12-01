@@ -253,3 +253,102 @@ test('#1 two candidates and no slot map stays unresolved', () => {
   });
   assert.equal(findPick(S.analyze(ds)).resolved, false);
 });
+
+// ---------------------------------------------------------------- #5 Pt 1
+const C = require('../site/copy.js');
+
+function stubFetch(responses) {
+  const calls = [];
+  const real = global.fetch;
+  global.fetch = async (url, init) => {
+    calls.push({ url, init });
+    const r = responses[Math.min(calls.length - 1, responses.length - 1)];
+    if (r instanceof Error) throw r;
+    return { status: r.status, ok: r.status >= 200 && r.status < 300, json: async () => r.body };
+  };
+  return { calls, restore: () => { global.fetch = real; } };
+}
+const FAST = { baseMs: 1 };
+
+test('#5 getJSON retries a network failure, then succeeds', async () => {
+  const s = stubFetch([new TypeError('fetch failed'), { status: 200, body: { ok: 1 } }]);
+  try {
+    assert.deepEqual(await F.getJSON('u', 'x', FAST), { ok: 1 });
+    assert.equal(s.calls.length, 2);
+    assert.ok(s.calls[0].init && s.calls[0].init.signal, 'request carries a timeout signal');
+  } finally { s.restore(); }
+});
+
+test('#5 getJSON retries 5xx/429 but is bounded at 3 attempts', async () => {
+  const s = stubFetch([{ status: 503 }, { status: 429 }, { status: 502 }, { status: 200, body: {} }]);
+  try {
+    await assert.rejects(F.getJSON('u', 'x', FAST), (e) => e.kind === 'http');
+    assert.equal(s.calls.length, 3);
+  } finally { s.restore(); }
+});
+
+test('#5 getJSON does not retry a 404', async () => {
+  const s = stubFetch([{ status: 404 }, { status: 200, body: {} }]);
+  try {
+    await assert.rejects(F.getJSON('u', 'x', FAST), (e) => e.kind === 'notfound');
+    assert.equal(s.calls.length, 1);
+  } finally { s.restore(); }
+});
+
+test('#5 getJSON gives up after 3 network failures with kind=network', async () => {
+  const s = stubFetch([new TypeError('fetch failed')]);
+  try {
+    await assert.rejects(F.getJSON('u', 'x', FAST), (e) => e.kind === 'network');
+    assert.equal(s.calls.length, 3);
+  } finally { s.restore(); }
+});
+
+test('#5 unfinished seasons only fetch through the next unfinished week', () => {
+  const k = F.kickoffThursday('2025');
+  const tue = 5 * 86400000 + 9 * 3600000;
+  const now = k + tue + 4 * 7 * 86400000 + 3600000;   // week 5 just went final
+  assert.equal(F.lastFinalWeek('2025', now), 5);
+  assert.equal(F.fetchWeekCap({ status: 'in_season', season: '2025' }, now), 6);
+  assert.equal(F.fetchWeekCap({ status: 'complete', season: '2025' }, now), F.LAST_WEEK);
+  // A season that is plainly over by the calendar still caps at LAST_WEEK.
+  assert.equal(F.fetchWeekCap({ status: 'post_season', season: '2020' }, now), F.LAST_WEEK);
+});
+
+// ---------------------------------------------------------------- #9
+test('#9 methodology states the real playoff weight', () => {
+  const body = C.STRINGS.methodologyBody.join(' ');
+  const pct = Math.round((S.PLAYOFF_WEIGHT - 1) * 100);
+  assert.ok(!/a fifth more/.test(body), 'stale "a fifth more"');
+  assert.ok(body.includes(`${pct}% more`), `mentions ${pct}% more`);
+});
+
+test('#9 championshipWeek uses settings when the bracket is empty', () => {
+  // 4-team playoff starting week 15, one week per round: title game week 16.
+  const settings = { playoff_teams: 4, playoff_week_start: 15, playoff_round_type: 0 };
+  assert.equal(F.championshipWeek([], 15, 0, settings), 16);
+  assert.equal(F.championshipWeek(null, 15, 0, settings), 16);
+  // A real bracket still wins.
+  assert.equal(F.championshipWeek([{ r: 1 }, { r: 2 }, { r: 3 }], 15, 0, settings), 17);
+});
+
+test('#9 verdictFor: a fleecing won with only picks/FAAB gets a fleecing line', () => {
+  const side = (o) => Object.assign({
+    acquired: [], picks: [], picksSent: [], faabIn: [], faabOut: [], gaveUp: [], gaveUpDetail: [],
+    lights: null, neverStarted: false, startedPoints: 0, windowWeeks: 6,
+  }, o);
+  const trade = {
+    id: 'v1', index: 1, week: 3, created: 1, fleece: 'blowout',
+    sides: [
+      side({ rosterId: 1, net: 60, grade: 'A', picks: [{ season: '2026', round: 1, to: 1, from: 2 }],
+        faabIn: [{ sender: 2, receiver: 1, amount: 40 }] }),
+      side({ rosterId: 2, net: -60, grade: 'F', startedPoints: 20,
+        acquired: [{ pid: 'p9', por: 5, weeks: 6, played: 6, startedWeeks: 2, startedPoints: 20, missed: 0 }] }),
+    ],
+  };
+  const names = { manager: (r) => `M${r}`, player: (p) => `P-${p}` };
+  C.setSeasonState({ seasonComplete: true });
+  const text = C.verdictFor(trade, [trade], names);
+  assert.ok(!/Not a heist|simply got the better player|No fireworks/.test(text), text);
+  assert.match(text, /pick/);
+  assert.match(text, /FAAB/);
+});

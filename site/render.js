@@ -405,7 +405,11 @@
     scrub.setAttribute('aria-label', C2.timelapseScrub);
     sec.appendChild(scrub);
 
-    const ROW_H = 42;
+    // Narrow screens put the trade-value bar on its own slim row (see the
+    // 700px breakpoint in styles.css), so each row needs a little more room.
+    const narrow = typeof window !== 'undefined' && window.matchMedia
+      && window.matchMedia('(max-width: 700px)').matches;
+    const ROW_H = narrow ? 52 : 42;
     const rids = T.rosterIds.slice();
     const maxAbs = Math.max(1, ...rids.map((rid) =>
       Math.max(...T.cumNet[rid].map(Math.abs), 0)));
@@ -547,6 +551,9 @@
       if (timer) return;
       playBtn.textContent = C2.timelapsePause;
       timer = setInterval(() => {
+        // The report was replaced (new league, new season): don't keep
+        // ticking a detached scoreboard forever.
+        if (!sec.isConnected) { stop(); return; }
         week++;
         update(week);
         if (week >= T.maxWeek) stop();
@@ -578,7 +585,10 @@
       skip();
     } else {
       update(0);
-      setTimeout(start, 400);
+      setTimeout(() => {
+        if (!sec.isConnected) { stop(); return; }
+        start();
+      }, 400);
     }
 
     return sec;
