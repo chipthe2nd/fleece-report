@@ -17,6 +17,9 @@
  *      rejected: zeroing playoff production for eliminated rosters broke the
  *      zero-sum invariant by up to 190 POR. Since the multiplier cannot know
  *      whether a team was alive, it should not inflate as hard.
+ *      v5.7 (Chip, Nov 30 2026): 1.2 -> 1.15, still applied to every roster
+ *      in playoff weeks, eliminated or not. Measured on 4 finished leagues:
+ *      0 letters and 0 fleece flags change; nets move by at most 4.6 POR.
  *
  *   2. LINEAGE CHAIN on Trade Value. A player flipped three weeks later used
  *      to cost his original owner only three weeks of production. Now the
@@ -40,7 +43,7 @@
 (function (global) {
   'use strict';
 
-  const PLAYOFF_WEIGHT = 1.2;        // v3 used 1.3; see note 1 above
+  const PLAYOFF_WEIGHT = 1.15;       // v5.7: 1.2 -> 1.15 (Chip, Nov 30). v3 used 1.3; see note 1 above
   const BAND = 6;                    // width of the rank band for the baseline
   const SKILL = ['QB', 'RB', 'WR', 'TE'];
   // Positions that get a replacement baseline. Kickers and defenses score

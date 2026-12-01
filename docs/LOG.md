@@ -28,3 +28,10 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
   and fixed placement games counting as playoffs (display only); flagged the
   1.2× weighting mismatch vs project instructions. 0 grade changes; check.sh
   PASS; 16/16 headless UI.
+- 2026-11-30 (live with Chip): Chip decided the playoff weight applies to all
+  rosters (as coded) and cut it 1.2 → 1.15 → v5.7. Measured on 4 finished
+  leagues: 0 letter / fleece changes, 89 nets move ≤ 4.6 pts. Zero-sum,
+  oracle, lookups PASS.
+- 2026-11-30 (live with Chip): Chip asked to merge everything. Merged #6, #3,
+  #4, #5, #7, #8 in that order (main merged into each branch to resolve
+  check.sh/docs conflicts; checks re-run before each merge).

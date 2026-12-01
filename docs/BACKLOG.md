@@ -60,11 +60,16 @@ decision or action from Chip before the agent can finish them.
 
 ## Done
 
+- v5.7 (Nov 30): playoff weight 1.2× → 1.15×, still applied to every roster
+  (Chip's call). 0 letters / 0 fleece flags change; nets move ≤ 4.6 pts.
+  **[Chip]** update the project instructions' "only for rosters still in the
+  winners bracket" line.
+
 - v5.6 (Nov 30): "back to your leagues" link; forward season walk asks every
   manager; "Chip Bloch" works; playoff-weeks replay (`tests/playoffs.js`) —
   5th/3rd-place games no longer count as "the playoffs"; no "next year" mid-season.
   Follow-ups: **[Chip]** 1.2× playoff weight — instructions say winners-bracket
-  rosters only, code weights everyone (grade-moving either way); phone back
+  rosters only, code weights everyone (resolved in v5.7); phone back
   button after picking a league; title-week fallback before the bracket exists.
 
 - v5.5 (Nov 28): end-of-season switch-over. Fixed a raw `${ROW()}` on 7
