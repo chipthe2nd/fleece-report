@@ -536,15 +536,26 @@
    * we know what happened. Otherwise price the round off the curve and halve
    * it for uncertainty.
    */
-  function pickValue(pick, ctx, curve, numTeams, resolvedBySlot) {
+  function pickValue(pick, ctx, curve, numTeams, pickIndex) {
     const teams = numTeams || 10;
     const round = pick.round || 1;
     // Sleeper does not record which slot within the round; the midpoint of
     // the round is the honest estimate.
     const slot = (round - 1) * teams + Math.ceil(teams / 2);
-    const resolved = resolvedBySlot && resolvedBySlot[slot];
-    if (resolved && String(pick.season) === String(ctx.season)) {
-      return { value: resolved.por, resolved: true, pid: resolved.pid, round, slot };
+    // A same-season pick resolves only to the selection the receiver actually
+    // made in that round. Two picks in one round are told apart by the
+    // original owner's draft slot; anything less exact stays an estimate.
+    if (pickIndex && String(pick.season) === String(ctx.season)) {
+      const cands = pickIndex.picks.filter((d) => d.round === pick.round && d.rosterId === pick.to);
+      let hit = cands.length === 1 ? cands[0] : null;
+      if (cands.length > 1 && pickIndex.slotToRoster) {
+        const slots = Object.keys(pickIndex.slotToRoster)
+          .filter((k) => Number(pickIndex.slotToRoster[k]) === Number(pick.original));
+        const exact = slots.length === 1
+          ? cands.filter((d) => Number(d.draftSlot) === Number(slots[0])) : [];
+        if (exact.length === 1) hit = exact[0];
+      }
+      if (hit) return { value: hit.por, resolved: true, pid: hit.pid, round, slot: hit.pickNo };
     }
     return {
       value: pickSlotValue(curve, slot) * PICK_DISCOUNT,
@@ -565,8 +576,11 @@
     const gains = [];
     for (const pid in ownership) {
       if (!SKILL.includes(pos[pid])) continue;
-      for (const [, sw, ew] of ownership[pid]) {
+      for (const [, sw, ew, , startKind] of ownership[pid]) {
         if (sw <= 1) continue;                    // not an in-season pickup
+        // Only genuine waiver / free-agent adds; a traded-in star is not
+        // something FAAB could have bought.
+        if (startKind !== 'waiver' && startKind !== 'free_agent') continue;
         const weeks = [];
         for (let w = sw; w <= Math.min(ew, maxWeek); w++) weeks.push(w);
         gains.push(porOver(weeks, pid, ctx));
@@ -617,25 +631,40 @@
    * Rest-of-window production is used here as a RATIO, not a level. Shares
    * sum to 1, so the total downstream value is unchanged and zero-sum holds.
    */
-  function chainedValue(pid, roster, fromWeek, ctx, depth) {
+  function chainedValue(pid, roster, fromWeek, ctx, depth, fromCreated) {
     const direct = porOver(heldWeeks(ctx.ownership, pid, roster, fromWeek, ctx.maxWeek), pid, ctx);
     if (depth >= CHAIN_DEPTH) return direct;
 
     // The earliest later trade in which this roster sent this player away.
+    // Ordered by creation time when known, so a same-week flip is followed.
+    const byTime = fromCreated !== null && fromCreated !== undefined;
     let next = null;
     for (const t of ctx.trades) {
-      if (t.week <= fromWeek) continue;
-      if (next && t.week >= next.week) continue;
+      if (byTime) {
+        if (!(t.created > fromCreated)) continue;
+        if (next && t.created >= next.created) continue;
+      } else {
+        if (t.week <= fromWeek) continue;
+        if (next && t.week >= next.week) continue;
+      }
       if (t.assets.some((a) => a.pid === pid && a.from === roster)) next = t;
     }
     if (!next) return direct;
 
     const sent = next.assets.filter((a) => a.from === roster).map((a) => a.pid);
     const got = next.assets.filter((a) => a.to === roster).map((a) => a.pid);
-    if (!sent.length || !got.length) return direct;
+    const gotPicks = (next.picks || []).filter((p) => p.to === roster);
+    const gotFaab = (next.faab || []).filter((f) => f.receiver === roster);
+    if (!sent.length || (!got.length && !gotPicks.length && !gotFaab.length)) return direct;
 
     let downstream = 0;
-    for (const gp of got) downstream += chainedValue(gp, roster, next.week, ctx, depth + 1);
+    for (const gp of got) downstream += chainedValue(gp, roster, next.week, ctx, depth + 1, next.created);
+    if (ctx.pickCurve) {
+      for (const p of gotPicks) downstream += pickValue(p, ctx, ctx.pickCurve, ctx.numTeams, ctx.pickIndex).value;
+    }
+    if (ctx.waiverBudget) {
+      for (const f of gotFaab) downstream += (f.amount / ctx.waiverBudget) * (ctx.faabAnchor || 0);
+    }
 
     // Allocation weights, with a floor so a bust never takes a negative or
     // zero share. If every departed asset is at the floor the weights carry
@@ -1036,13 +1065,20 @@
     const pickCurve = fitPickCurve(dataset.draftPicks, ctx);
     const anchor = faabAnchor(ctx);
 
-    // Actual selections by slot, so a same-season pick resolves to the real
-    // player instead of a curve estimate.
-    const resolvedBySlot = {};
-    for (const p of dataset.draftPicks || []) {
-      if (!p.pid) continue;
-      resolvedBySlot[p.pickNo] = { pid: p.pid, por: restOfSeasonPor(p.pid, 1, ctx) };
-    }
+    // Actual selections, so a same-season pick resolves to the real player
+    // the receiver drafted instead of a curve estimate.
+    const pickIndex = {
+      picks: (dataset.draftPicks || []).filter((p) => p.pid).map((p) => ({
+        round: p.round, rosterId: p.rosterId, draftSlot: p.draftSlot, pickNo: p.pickNo,
+        pid: p.pid, por: restOfSeasonPor(p.pid, 1, ctx),
+      })),
+      slotToRoster: (dataset.draft && dataset.draft.slotToRoster) || null,
+    };
+    // The lineage chain values picks and FAAB received in a flip.
+    Object.assign(ctx, {
+      pickCurve, pickIndex, numTeams: meta.numTeams,
+      faabAnchor: anchor, waiverBudget: meta.waiverBudget,
+    });
 
     const avgBaseline = {};
     for (const p of BASE_POS) {
@@ -1086,7 +1122,7 @@
         // Trade Value uses the CHAINED figure so a quick flip no longer
         // shrinks what the trade was worth. Both sides get the same number,
         // which is what keeps the ledger zero-sum.
-        d.chained = chainedValue(a.pid, a.to, t.week, ctx, 0);
+        d.chained = chainedValue(a.pid, a.to, t.week, ctx, 0, t.created);
         if (!acquired[a.to]) acquired[a.to] = [];
         acquired[a.to].push(d);
         net[a.to] = (net[a.to] || 0) + d.chained;
@@ -1104,7 +1140,7 @@
       // --- draft picks --------------------------------------------------
       const pickDetails = [];
       for (const p of t.picks || []) {
-        const v = pickValue(p, ctx, pickCurve, meta.numTeams, resolvedBySlot);
+        const v = pickValue(p, ctx, pickCurve, meta.numTeams, pickIndex);
         // Sleeper can omit previous_owner_id; the original owner sent it then
         // (same fallback as copy.js). Stored as `from` so the sender's card
         // (picksSent) matches the ledger.

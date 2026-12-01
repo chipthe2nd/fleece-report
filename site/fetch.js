@@ -447,20 +447,23 @@
       }
       if (tx.adds) {
         for (const pid in tx.adds) {
-          push(pid, { ts, week, kind: 'add', roster: tx.adds[pid] });
+          push(pid, { ts, week, kind: 'add', roster: tx.adds[pid], txType: tx.type });
         }
       }
     }
 
-    // pid -> [[rosterId, startWeek, endWeek, endKind], ...]
+    // pid -> [[rosterId, startWeek, endWeek, endKind, startKind], ...]
     // endKind records HOW the window closed: 'season' (still on that roster
     // at the end of the scoring window), 'trade' (flipped on) or 'drop'
     // (cut). Index 3 is DISPLAY ONLY — no grade reads it, and every existing
     // consumer destructures or indexes 0..2, so appending it is inert.
+    // startKind (index 4) records how the window OPENED: 'trade', 'waiver',
+    // 'free_agent', or 'initial' (held since before the log starts). The FAAB
+    // anchor reads it so a traded-in star never counts as a waiver pickup.
     const windows = {};
-    const addWindow = (pid, rosterId, sw, ew, endKind) => {
+    const addWindow = (pid, rosterId, sw, ew, endKind, startKind) => {
       if (!windows[pid]) windows[pid] = [];
-      windows[pid].push([rosterId, sw, ew, endKind || null]);
+      windows[pid].push([rosterId, sw, ew, endKind || null, startKind || 'initial']);
     };
 
     for (const [pid, evs] of events) {
@@ -472,26 +475,26 @@
         if (ev.kind === 'drop') {
           const endKind = ev.txType === 'trade' ? 'trade' : 'drop';
           if (open) {
-            addWindow(pid, open.roster, open.sw, ev.week, endKind);
+            addWindow(pid, open.roster, open.sw, ev.week, endKind, open.startKind);
             open = null;
           } else {
             // First tracked event gives this player up: he was owned by that
             // roster since week 1 or earlier. A week-0 (offseason) give-up
             // means he was never held in-season, so no [r, 1, 0] span.
-            if (ev.week >= 1) addWindow(pid, ev.roster, 1, ev.week, endKind);
+            if (ev.week >= 1) addWindow(pid, ev.roster, 1, ev.week, endKind, 'initial');
           }
         } else { // add
-          if (open) addWindow(pid, open.roster, open.sw, ev.week, null); // defensive
-          open = { roster: ev.roster, sw: ev.week };
+          if (open) addWindow(pid, open.roster, open.sw, ev.week, null, open.startKind); // defensive
+          open = { roster: ev.roster, sw: ev.week, startKind: ev.txType };
         }
       }
-      if (open) addWindow(pid, open.roster, open.sw, maxWeek, 'season');
+      if (open) addWindow(pid, open.roster, open.sw, maxWeek, 'season', open.startKind);
     }
 
     // Players on current rosters that never appear in the log: held all season.
     for (const rosterId in currentRosterPlayers) {
       for (const pid of currentRosterPlayers[rosterId]) {
-        if (!events.has(pid)) addWindow(pid, Number(rosterId), 1, maxWeek, 'season');
+        if (!events.has(pid)) addWindow(pid, Number(rosterId), 1, maxWeek, 'season', 'initial');
       }
     }
     return windows;
@@ -718,11 +721,17 @@
         type: d0.type,
         rounds: (d0.settings && d0.settings.rounds) || null,
         season: d0.season,
+        slotToRoster: null,
       };
+      // slot_to_roster_id lives on the single-draft endpoint, not the list.
+      // It maps a traded pick's original owner to its exact draft slot.
+      const full = await getSoft(`${API}/draft/${d0.draft_id}`);
+      if (full && full.slot_to_roster_id) draftMeta.slotToRoster = full.slot_to_roster_id;
       const picks = await getSoft(`${API}/draft/${d0.draft_id}/picks`);
       if (Array.isArray(picks)) {
         draftPicks = picks.map((p) => ({
-          round: p.round, pickNo: p.pick_no, pid: p.player_id, rosterId: p.roster_id,
+          round: p.round, pickNo: p.pick_no, draftSlot: p.draft_slot,
+          pid: p.player_id, rosterId: p.roster_id,
         }));
       }
     }
