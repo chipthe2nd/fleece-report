@@ -38,10 +38,10 @@ decision or action from Chip before the agent can finish them.
 
 ## Later — roadmap
 
+- Phone back button returns to the username league list (history.pushState).
 - **[Chip] Per-league / per-trade preview cards** ("Trade 5: lennysins
   fleeced ReedH01" in the unfurl). Needs a Netlify Function (backend) — breaks
   the static-only rule, so it's your call.
-
 - Single-trade lookup (funnel / shareability).
 - Retroactive draft grading (proprietary ADP baseline).
 - Dynasty support (needs offseason trade ingestion + pick scoring first).
@@ -59,6 +59,13 @@ decision or action from Chip before the agent can finish them.
 - Trade IQ: dropped per the Phase 2 back-test unless Chip wants it back.
 
 ## Done
+
+- v5.6 (Nov 30): "back to your leagues" link; forward season walk asks every
+  manager; "Chip Bloch" works; playoff-weeks replay (`tests/playoffs.js`) —
+  5th/3rd-place games no longer count as "the playoffs"; no "next year" mid-season.
+  Follow-ups: **[Chip]** 1.2× playoff weight — instructions say winners-bracket
+  rosters only, code weights everyone (grade-moving either way); phone back
+  button after picking a league; title-week fallback before the bracket exists.
 
 - v5.5 (Nov 28): end-of-season switch-over. Fixed a raw `${ROW()}` on 7
   finished-season cards (live today), a stale champion crown between the

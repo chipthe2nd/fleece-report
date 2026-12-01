@@ -200,6 +200,13 @@ h1.title .title-gold { color: var(--gold-bright); }
 
 /* ------------------------------------------------- league picker (v5.1) */
 
+.back-link {
+  display: inline-block; margin: 16px 0 0; padding: 8px 0; min-height: 44px;
+  background: none; border: 0; cursor: pointer;
+  font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--gold-bright);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.back-link:hover { color: var(--paper); }
 .pick-panel { margin: 48px auto 0; max-width: 560px; padding: 30px; text-align: center; }
 .pick-kicker {
   font-family: var(--display); font-weight: 600; text-transform: uppercase;

@@ -313,13 +313,20 @@
       onProgress({ stage: 'chain', detail: `Checking for a ${nextSeason} season…` });
       const users = (await getSoft(`${API}/league/${cur.leagueId}/users`)) || [];
       users.sort((a, b) => (b.is_owner ? 1 : 0) - (a.is_owner ? 1 : 0));
-      const ask = users.slice(0, 4).filter((u) => u && u.user_id);
-      const lists = await Promise.all(ask.map((u) =>
-        getSoft(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`)));
+      // v5.6: the first 4 managers usually answer it (commissioner first).
+      // If none of them came back for the new season, ask the rest, a few at
+      // a time, instead of giving up — a league that swapped out its
+      // commissioner and a few managers still renews.
+      const everyone = users.filter((u) => u && u.user_id);
       let found = null;
-      for (const lgs of lists) {
-        found = (lgs || []).find((l) => l && String(l.previous_league_id) === cur.leagueId);
-        if (found) break;
+      for (let i = 0; i < everyone.length && !found; i += (i === 0 ? 4 : 6)) {
+        const ask = everyone.slice(i, i + (i === 0 ? 4 : 6));
+        const lists = await Promise.all(ask.map((u) =>
+          getSoft(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`)));
+        for (const lgs of lists) {
+          found = (lgs || []).find((l) => l && String(l.previous_league_id) === cur.leagueId);
+          if (found) break;
+        }
       }
       if (!found) break;
       const entry = chainEntry(found, currentSeason);
@@ -843,10 +850,15 @@
     // Last week each roster was still alive in the winners bracket. Drives
     // the "did this trade matter in the playoffs" narrative; deliberately NOT
     // used to gate scoring, which would break the zero-sum invariant.
+    // v5.6: championship-path games only. Sleeper's winners bracket also
+    // holds placement games (3rd, 5th place); a team in the 5th-place game
+    // was knocked out the week before, and its week 16 was being written up
+    // as "during the playoffs — the weeks that decide things".
     const bracketAlive = {};
     const nRounds = bracketRounds(bracket);
     if (Array.isArray(bracket)) {
       for (const m of bracket) {
+        if (m && typeof m.p === 'number' && m.p !== 1) continue;
         const wks = roundWeeks(playoffWeekStart, settings.playoff_round_type, (m && m.r) || 1, nRounds);
         const wk = wks[wks.length - 1];
         for (const key of ['t1', 't2']) {

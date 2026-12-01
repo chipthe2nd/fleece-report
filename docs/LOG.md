@@ -23,3 +23,8 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
   changes; check.sh PASS incl. new switchover.js.
 - 2026-11-27 (live with Chip): Privacy + Terms drafts → v5.4. Needs Chip's
   name, contact email and state before merge.
+- 2026-11-30: Chip picked options 2 + 3 → v5.6. Username follow-ups (back
+  link, full-manager forward walk, spaces) + playoff replay P14–P16. Found
+  and fixed placement games counting as playoffs (display only); flagged the
+  1.2× weighting mismatch vs project instructions. 0 grade changes; check.sh
+  PASS; 16/16 headless UI.

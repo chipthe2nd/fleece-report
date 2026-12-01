@@ -35,6 +35,9 @@
   let running = false;
   let blurbTimer = null;
   let currentPastedId = null;
+  // v5.6: the username league list a report was opened from, so the report
+  // can offer a way back to it. Cleared by any fresh search.
+  let backTo = null;
 
   function extractLeagueId(raw) {
     // Accept a bare ID or a pasted sleeper.com URL.
@@ -62,6 +65,10 @@
     const name = v.replace(/^@/, '');
     if (/^\d+$/.test(name)) return { kind: 'short', value: name };
     if (/^[A-Za-z0-9_]{2,40}$/.test(name)) return { kind: 'user', value: name };
+    // v5.6: "Chip Bloch" — people type the name the way it looks. Sleeper
+    // usernames have no spaces, so try it squeezed together.
+    const squeezed = name.replace(/\s+/g, '');
+    if (/\s/.test(name) && /^[A-Za-z0-9_]{2,40}$/.test(squeezed)) return { kind: 'user', value: squeezed };
     return { kind: 'bad', value: v };
   }
 
@@ -105,14 +112,41 @@
       return;
     }
     setUrlParams({ user: username });
-    const pick = (l) => { input.value = l.leagueId; analyzeLeague(l.leagueId); };
-    if (found.leagues.length === 1) pick(found.leagues[0]);
-    else R.renderLeaguePicker(root, found, pick);
+    if (found.leagues.length === 1) {
+      input.value = found.leagues[0].leagueId;
+      analyzeLeague(found.leagues[0].leagueId);
+      return;
+    }
+    showPicker(username, found);
+  }
+
+  function showPicker(username, found, focusLeagueId) {
+    const pick = (l) => {
+      backTo = { username, found, leagueId: l.leagueId };
+      input.value = l.leagueId;
+      analyzeLeague(l.leagueId);
+    };
+    window.SleeperRender.renderLeaguePicker(root, found, pick, focusLeagueId);
+  }
+
+  // v5.6: put the "back to your leagues" link on whatever just rendered.
+  function addBackLink() {
+    if (!backTo) return;
+    const b = backTo;
+    window.SleeperRender.renderBackLink(root, C.backToLeagues(b.found.username), () => {
+      if (running) return;
+      backTo = null;
+      input.value = b.username;
+      setUrlParams({ user: b.username });
+      showPicker(b.username, b.found, b.leagueId);
+      window.scrollTo(0, 0);
+    });
   }
 
   function submit(raw) {
     const c = classifyInput(raw);
     if (!c) return;
+    backTo = null;
     if (c.kind === 'league') analyzeLeague(c.value);
     else if (c.kind === 'user') lookupUser(c.value);
     else if (c.kind === 'invite') window.SleeperRender.renderError(root, C.errInvite);
@@ -178,10 +212,12 @@
         history.replaceState(null, '', url.toString());
       } catch (e) { /* file:// or odd contexts — fine */ }
 
+      addBackLink();
+
       // A shared trade link lands on its card; everything else lands on the
       // league masthead.
       if (!R.revealLinkedTrade(root, linkedHash)) {
-        const head = root.querySelector('.league-head');
+        const head = root.querySelector('.back-link') || root.querySelector('.league-head');
         if (head) head.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
       }
     } catch (err) {
@@ -198,6 +234,7 @@
           : err && err.kind === 'sport' ? C.errSport(err.sport)
             : (err && err.message) || 'Something went sideways. Try again.';
       window.SleeperRender.renderError(root, msg);
+      addBackLink();
       const expected = err && (err.kind === 'notfound' || err.kind === 'sport' || err.kind === 'badinput');
       if (!expected && window.console && console.error) console.error(err);
     } finally {
@@ -218,6 +255,7 @@
   });
 
   exampleBtn.addEventListener('click', () => {
+    backTo = null;
     input.value = EXAMPLE_LEAGUE;
     analyzeLeague(EXAMPLE_LEAGUE);
   });
