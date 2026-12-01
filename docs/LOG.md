@@ -14,3 +14,8 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
 - 2026-11-27 (live with Chip): first-time visitor pass → v5.2 (stacked on
   v5.1, PR #1). How-it-works panel + wrong-input handling. 0 grade changes;
   check.sh PASS; 26/26 headless cases.
+- 2026-11-30: Chip picked options 2 + 3 → v5.6. Username follow-ups (back
+  link, full-manager forward walk, spaces) + playoff replay P14–P16. Found
+  and fixed placement games counting as playoffs (display only); flagged the
+  1.2× weighting mismatch vs project instructions. 0 grade changes; check.sh
+  PASS; 16/16 headless UI.

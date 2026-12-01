@@ -204,7 +204,7 @@
    * v5.1: a username matched several leagues. One button per league; the
    * caller decides what a pick does.
    */
-  function renderLeaguePicker(root, found, onPick) {
+  function renderLeaguePicker(root, found, onPick, focusLeagueId) {
     const C2 = global.SleeperCopy.STRINGS;
     root.replaceChildren();
     const box = el('section', 'panel pick-panel');
@@ -222,8 +222,24 @@
     }
     box.appendChild(list);
     root.appendChild(box);
-    const first = list.querySelector('button');
+    // Coming back from a report: land on the league they just looked at.
+    const back = focusLeagueId && [...list.querySelectorAll('button')]
+      .find((b, i) => found.leagues[i] && found.leagues[i].leagueId === focusLeagueId);
+    const first = back || list.querySelector('button');
     if (first) first.focus({ preventScroll: true });
+  }
+
+  /**
+   * v5.6: a "back to your leagues" link at the top of whatever is showing
+   * (report, empty season or error), for reports opened from a username's
+   * league list. Without it the only way back was retyping the username.
+   */
+  function renderBackLink(root, label, onBack) {
+    const b = el('button', 'back-link', label);
+    b.type = 'button';
+    b.addEventListener('click', onBack);
+    root.prepend(b);
+    return b;
   }
 
   /**
@@ -913,7 +929,7 @@
   }
 
   const api = {
-    renderResults, renderLoading, updateLoading, renderError, renderLeaguePicker, renderWelcome,
+    renderResults, renderLoading, updateLoading, renderError, renderLeaguePicker, renderWelcome, renderBackLink,
     renderEmptySeason, seasonPicker, makeNames, NAME_MODE,
     revealLinkedTrade, tradeUrl, tradeAnchor,
   };

@@ -761,7 +761,7 @@
     }
     if (top.net > 0) {
       const t = perRoster[top.rosterId];
-      notes.push(`${nm(top.rosterId)} banked ${r0(top.net)} points of trade value${t && t.n > 1 ? ` across ${t.n} deals` : ' on a single deal'}${t && t.n > 1 && t.losses === 0 ? ' without losing one' : ''}. The only sensible response is to answer their texts more carefully next year.`);
+      notes.push(`${nm(top.rosterId)} banked ${r0(top.net)} points of trade value${t && t.n > 1 ? ` across ${t.n} deals` : ' on a single deal'}${t && t.n > 1 && t.losses === 0 ? ' without losing one' : ''}. The only sensible response is to answer their texts more carefully ${LIVE ? 'for the rest of the season' : 'next year'}.`);
     }
 
     // Never-started roll-up: a v4-only observation, and a good one.
@@ -934,8 +934,10 @@
     ],
     errNoUser: (name) => `Sleeper has never heard of “${name}”. Usernames are the handle on your Sleeper profile, not your display name or team name. Or paste a league ID instead.`,
     errNoLeagues: (name, season) => `${name} isn’t in any ${season} NFL leagues on Sleeper. Paste a league ID instead — it’s the long number in the league’s link on sleeper.com.`,
-    errBadInput: 'That’s not a Sleeper username or league ID. Usernames are letters, numbers and underscores; league IDs are a long number, like 1389755258460176384.',
+    errBadInput: 'That’s not a Sleeper username or league ID. Usernames are letters, numbers and underscores (no spaces); league IDs are a long number, like 1389755258460176384.',
     pickKicker: 'Pick a league',
+    // v5.6: shown above a report opened from a username's league list.
+    backToLeagues: (name) => `← Back to ${name}’s leagues`,
     pickTitle: (name) => `${name}’s leagues`,
     pickNote: (n, season) => `Found ${n} leagues for the ${season} season. Pick one to grade its trades.`,
     pickMeta: (l) => [
