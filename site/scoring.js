@@ -253,7 +253,7 @@
     if (!span) span = spans.find((s) => s[1] === fromWeek + 1) || null;
     if (!span) return [];
     const out = [];
-    for (let w = Math.max(span[1], fromWeek); w <= Math.min(span[2], maxWeek); w++) out.push(w);
+    for (let w = Math.max(1, span[1], fromWeek); w <= Math.min(span[2], maxWeek); w++) out.push(w);
     return out;
   }
 
@@ -1105,20 +1105,25 @@
       const pickDetails = [];
       for (const p of t.picks || []) {
         const v = pickValue(p, ctx, pickCurve, meta.numTeams, resolvedBySlot);
+        // Sleeper can omit previous_owner_id; the original owner sent it then
+        // (same fallback as copy.js). Stored as `from` so the sender's card
+        // (picksSent) matches the ledger.
+        const sender = (p.from === null || p.from === undefined) ? p.original : p.from;
         const detail = {
-          season: p.season, round: p.round, to: p.to, from: p.from,
+          season: p.season, round: p.round, to: p.to, from: sender,
           original: p.original, value: v.value, resolved: v.resolved, pid: v.pid,
         };
         pickDetails.push(detail);
+        // An unknown sender or a self-send is not scored at all, so the
+        // ledger stays zero-sum.
+        if (sender === null || sender === undefined || sender === p.to) continue;
         if (p.to !== null && p.to !== undefined) {
           net[p.to] = (net[p.to] || 0) + v.value;
           bumpDirect(p.to, v.value);
           bumpWeeklyT(p.to, Math.max(1, t.week), v.value);
-        }
-        if (p.from !== null && p.from !== undefined) {
-          net[p.from] = (net[p.from] || 0) - v.value;
-          bumpDirect(p.from, -v.value);
-          bumpWeeklyT(p.from, Math.max(1, t.week), -v.value);
+          net[sender] = (net[sender] || 0) - v.value;
+          bumpDirect(sender, -v.value);
+          bumpWeeklyT(sender, Math.max(1, t.week), -v.value);
         }
       }
 

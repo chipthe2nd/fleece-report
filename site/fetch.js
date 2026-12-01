@@ -476,8 +476,9 @@
             open = null;
           } else {
             // First tracked event gives this player up: he was owned by that
-            // roster since week 1 or earlier.
-            addWindow(pid, ev.roster, 1, ev.week, endKind);
+            // roster since week 1 or earlier. A week-0 (offseason) give-up
+            // means he was never held in-season, so no [r, 1, 0] span.
+            if (ev.week >= 1) addWindow(pid, ev.roster, 1, ev.week, endKind);
           }
         } else { // add
           if (open) addWindow(pid, open.roster, open.sw, ev.week, null); // defensive
@@ -516,6 +517,14 @@
         t.week,
         Object.entries(t.adds || {}).sort(),
         Object.entries(t.drops || {}).sort(),
+        // Pick-only and FAAB-only trades have no adds/drops; without these
+        // two distinct deals in one week would collide and one be dropped.
+        (t.picks || [])
+          .map((p) => [p.season, p.round, p.roster_id, p.previous_owner_id, p.owner_id])
+          .map((p) => JSON.stringify(p)).sort(),
+        (t.faab || [])
+          .map((f) => [f.sender, f.receiver, f.amount])
+          .map((f) => JSON.stringify(f)).sort(),
       ]);
       const prev = byKey.get(key);
       if (!prev) {
