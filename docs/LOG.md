@@ -14,3 +14,7 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
 - 2026-11-27 (live with Chip): first-time visitor pass → v5.2 (stacked on
   v5.1, PR #1). How-it-works panel + wrong-input handling. 0 grade changes;
   check.sh PASS; 26/26 headless cases.
+- 2026-11-30 (live with Chip): Chip decided the playoff weight applies to all
+  rosters (as coded) and cut it 1.2 → 1.15 → v5.7. Measured on 4 finished
+  leagues: 0 letter / fleece changes, 89 nets move ≤ 4.6 pts. Zero-sum,
+  oracle, lookups PASS.

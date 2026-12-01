@@ -61,6 +61,11 @@ decision or action from Chip before the agent can finish them.
 
 ## Done
 
+- v5.7 (Nov 30): playoff weight 1.2× → 1.15×, still applied to every roster
+  (Chip's call). 0 letters / 0 fleece flags change; nets move ≤ 4.6 pts.
+  **[Chip]** update the project instructions' "only for rosters still in the
+  winners bracket" line.
+
 - v5.2 (Nov 27): first-visit "How it works" panel; clear messages for invite
   links, other sites, short numbers, other sports; user IDs and draft links
   now resolve.
