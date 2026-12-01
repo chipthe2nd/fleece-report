@@ -261,7 +261,30 @@
       // v5.0: in_season / post_season means real games have been played.
       live: lg.status === 'in_season' || lg.status === 'post_season',
       finalWeeks: lg.status === 'complete' ? 99 : lastFinalWeek(lg.season),
+      // v5.5: title game already final, even if Sleeper hasn't flipped the
+      // status to complete yet. Labels only; the report itself decides from
+      // the real bracket (championshipWeek) once it loads.
+      over: seasonOver(lg),
     };
+  }
+
+  /**
+   * v5.5 — is this league's title game final by the calendar? Estimated from
+   * settings alone (no bracket fetch), for the season picker and the
+   * username league list. 6 or 8 playoff teams = 3 rounds, 4 = 2, 10+ = 4.
+   */
+  function estTitleWeek(settings) {
+    const st = settings || {};
+    const n = st.playoff_teams || 6;
+    const rounds = n <= 2 ? 1 : n <= 4 ? 2 : n <= 8 ? 3 : 4;
+    const wk = roundWeeks(st.playoff_week_start || 15, st.playoff_round_type || 0, rounds, rounds);
+    return wk[wk.length - 1];
+  }
+  function seasonOver(lg, nowMs) {
+    if (!lg) return false;
+    if (lg.status === 'complete') return true;
+    if (lg.status !== 'in_season' && lg.status !== 'post_season') return false;
+    return lastFinalWeek(lg.season, nowMs) >= estTitleWeek(lg.settings);
   }
 
   // The newest season Sleeper has leagues for. In the offseason
@@ -290,13 +313,20 @@
       onProgress({ stage: 'chain', detail: `Checking for a ${nextSeason} season…` });
       const users = (await getSoft(`${API}/league/${cur.leagueId}/users`)) || [];
       users.sort((a, b) => (b.is_owner ? 1 : 0) - (a.is_owner ? 1 : 0));
-      const ask = users.slice(0, 4).filter((u) => u && u.user_id);
-      const lists = await Promise.all(ask.map((u) =>
-        getSoft(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`)));
+      // v5.6: the first 4 managers usually answer it (commissioner first).
+      // If none of them came back for the new season, ask the rest, a few at
+      // a time, instead of giving up — a league that swapped out its
+      // commissioner and a few managers still renews.
+      const everyone = users.filter((u) => u && u.user_id);
       let found = null;
-      for (const lgs of lists) {
-        found = (lgs || []).find((l) => l && String(l.previous_league_id) === cur.leagueId);
-        if (found) break;
+      for (let i = 0; i < everyone.length && !found; i += (i === 0 ? 4 : 6)) {
+        const ask = everyone.slice(i, i + (i === 0 ? 4 : 6));
+        const lists = await Promise.all(ask.map((u) =>
+          getSoft(`${API}/user/${u.user_id}/leagues/nfl/${nextSeason}`)));
+        for (const lgs of lists) {
+          found = (lgs || []).find((l) => l && String(l.previous_league_id) === cur.leagueId);
+          if (found) break;
+        }
       }
       if (!found) break;
       const entry = chainEntry(found, currentSeason);
@@ -359,6 +389,7 @@
         teams: l.total_rosters,
         live: l.status === 'in_season' || l.status === 'post_season',
         finalWeeks: l.status === 'complete' ? 99 : lastFinalWeek(l.season),
+        over: seasonOver(l),
       })).sort((a, b) => String(a.name).localeCompare(String(b.name))),
     };
   }
@@ -803,18 +834,31 @@
       };
     }
 
-    // Champion of THIS season, per Sleeper. Only trustworthy once the season
-    // is complete — scoring gates on seasonComplete before using it.
-    const championRosterId = (league.metadata && league.metadata.latest_league_winner_roster_id)
+    // Champion of THIS season. v5.5: read it off the title game first.
+    // metadata.latest_league_winner_roster_id is carried over from LAST
+    // season until Sleeper marks this one complete (Cam's 2026 still shows
+    // the 2025 champ), so between the title game going final and the status
+    // flip it crowned the wrong team. Metadata is only trusted once the
+    // season is complete. Scoring still gates on seasonComplete.
+    const titleGame = Array.isArray(bracket)
+      ? bracket.find((m) => m && m.p === 1 && typeof m.w === 'number') : null;
+    const metaChamp = (league.status === 'complete' && league.metadata &&
+      league.metadata.latest_league_winner_roster_id)
       ? Number(league.metadata.latest_league_winner_roster_id) : null;
+    const championRosterId = titleGame ? titleGame.w : metaChamp;
 
     // Last week each roster was still alive in the winners bracket. Drives
     // the "did this trade matter in the playoffs" narrative; deliberately NOT
     // used to gate scoring, which would break the zero-sum invariant.
+    // v5.6: championship-path games only. Sleeper's winners bracket also
+    // holds placement games (3rd, 5th place); a team in the 5th-place game
+    // was knocked out the week before, and its week 16 was being written up
+    // as "during the playoffs — the weeks that decide things".
     const bracketAlive = {};
     const nRounds = bracketRounds(bracket);
     if (Array.isArray(bracket)) {
       for (const m of bracket) {
+        if (m && typeof m.p === 'number' && m.p !== 1) continue;
         const wks = roundWeeks(playoffWeekStart, settings.playoff_round_type, (m && m.r) || 1, nRounds);
         const wk = wks[wks.length - 1];
         for (const key of ['t1', 't2']) {
@@ -896,7 +940,7 @@
   const api = {
     loadLeague, loadSeasonChain, defaultSeason, findNewerSeasons, findUserLeagues, newestSeason, identifyId,
     buildOwnership, dedupeTrades, championshipWeek, bracketRounds, roundWeeks, pointsFor,
-    effectiveWeek, kickoffThursday, lastFinalWeek,
+    effectiveWeek, kickoffThursday, lastFinalWeek, estTitleWeek, seasonOver,
     SKILL, LAST_WEEK,
   };
   global.SleeperFetch = api;

@@ -200,6 +200,13 @@ h1.title .title-gold { color: var(--gold-bright); }
 
 /* ------------------------------------------------- league picker (v5.1) */
 
+.back-link {
+  display: inline-block; margin: 16px 0 0; padding: 8px 0; min-height: 44px;
+  background: none; border: 0; cursor: pointer;
+  font-family: var(--body); font-size: 14px; font-weight: 600; color: var(--gold-bright);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.back-link:hover { color: var(--paper); }
 .pick-panel { margin: 48px auto 0; max-width: 560px; padding: 30px; text-align: center; }
 .pick-kicker {
   font-family: var(--display); font-weight: 600; text-transform: uppercase;
@@ -725,6 +732,37 @@ h1.title .title-gold { color: var(--gold-bright); }
   border-top: 1px solid rgba(201,164,76,.25);
   color: var(--paper-faint); font-size: 12px; text-align: center;
 }
+
+/* v5.4: footer links + Privacy / Terms pages */
+.foot-links { display: block; margin-top: 6px; }
+.site-foot a { color: var(--gold-bright); text-decoration: underline; text-underline-offset: 2px; }
+.site-foot a:hover { color: var(--paper); }
+
+.legal { max-width: 760px; }
+.legal-head { text-align: center; padding: 34px 0 6px; }
+.legal-home {
+  font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; font-size: 18px; color: var(--paper); text-decoration: none;
+}
+.legal-home:hover { color: var(--gold-bright); }
+.legal-title {
+  margin: 14px 0 0; font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(38px, 8vw, 56px); line-height: 1; color: var(--paper);
+}
+.legal-date { margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--paper-faint); }
+.legal-body { margin-top: 22px; padding: 26px 30px 30px; line-height: 1.6; color: var(--paper-dim); font-size: 15.5px; }
+.legal-body h2 {
+  margin: 26px 0 8px; font-family: var(--display); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .06em; font-size: 20px; color: var(--gold-bright);
+}
+.legal-body h2:first-child { margin-top: 0; }
+.legal-body p { margin: 0 0 10px; }
+.legal-body ul { margin: 0 0 10px; padding-left: 20px; }
+.legal-body li { margin: 4px 0; }
+.legal-body strong { color: var(--paper); }
+.legal-body a { color: var(--gold-bright); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.legal-body a:hover { color: var(--paper); }
+@media (max-width: 520px) { .legal-body { padding: 20px 18px 22px; font-size: 15px; } }
 
 /* ------------------------------------------------------------ responsive */
 

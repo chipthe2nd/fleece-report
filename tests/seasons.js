@@ -30,6 +30,26 @@ const ok = (cond, msg) => { console.log((cond ? 'ok   ' : 'FAIL ') + msg); if (!
   const asDraft = await F.identifyId('1389755258460176385');
   ok(asDraft && asDraft.kind === 'draft' && asDraft.leagueId === CAMS_2026, 'draft ID → Cam’s 2026 league');
   ok((await F.identifyId('1000000000000000001')) === null, 'unknown number → null');
+  // v5.6: the renewed league is still found when the first 4 managers
+  // asked (commissioner first) aren't in it any more.
+  {
+    const realFetch = global.fetch;
+    const users = await (await realFetch(`https://api.sleeper.app/v1/league/${CAMS_2025}/users`)).json();
+    users.sort((a, b) => (b.is_owner ? 1 : 0) - (a.is_owner ? 1 : 0));
+    const gone = new Set(users.slice(0, 4).map((u) => u.user_id));
+    const asked = new Set();
+    global.fetch = async (url) => {
+      const m = String(url).match(/\/user\/(\d+)\/leagues\/nfl\/2026$/);
+      if (m) { asked.add(m[1]); if (gone.has(m[1])) return { ok: true, status: 200, json: async () => [] }; }
+      return realFetch(url);
+    };
+    delete require.cache[require.resolve(path.join(__dirname, '..', 'site', 'fetch.js'))];
+    const F2 = require(path.join(__dirname, '..', 'site', 'fetch.js'));
+    try {
+      const chain = await F2.loadSeasonChain(CAMS_2025);
+      ok(chain[0].leagueId === CAMS_2026, `first 4 managers gone → Cam’s 2026 still found (asked ${asked.size} managers)`);
+    } finally { global.fetch = realFetch; }
+  }
   console.log(fails ? `\nseason lookups: ${fails} FAIL` : '\nseason lookups: PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error('ERR', e); process.exit(1); });
