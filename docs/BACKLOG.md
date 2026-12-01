@@ -14,9 +14,8 @@ decision or action from Chip before the agent can finish them.
    real league IDs from friends' leagues to test with.
 3. **[Chip] Live site address for link previews.** v5.3 shipped the card
    with a relative image path; send the URL to make it absolute + add og:url.
-4. **Privacy Policy + Terms pages (drafts).** Must exist before collecting
-   emails. Agent drafts plain-English pages and links them in the footer;
-   **[Chip]** reviews and approves the wording.
+4. **[Chip] Fill in Privacy/Terms placeholders** (name, contact email,
+   state) and approve the wording (v5.4). Lawyer review before email capture.
 5. **Email capture.** "Get your league's final Fleece Report when the season
    ends" signup after a report renders. **[Chip]** pick the provider
    (Netlify Forms is the zero-setup option if the site is on Netlify; or an
@@ -69,6 +68,9 @@ decision or action from Chip before the agent can finish them.
 
 - v5.3 (Nov 27): link previews — preview card image, Open Graph/Twitter tags,
   FR icon, league name in the tab title.
+
+- v5.4 (Nov 27): Privacy Policy + Terms drafts, linked in the footer; test
+  that keeps the policy honest (no cookies/storage/new hosts).
 
 - v5.2 (Nov 27): first-visit "How it works" panel; clear messages for invite
   links, other sites, short numbers, other sports; user IDs and draft links

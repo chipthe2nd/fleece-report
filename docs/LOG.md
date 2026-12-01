@@ -21,3 +21,5 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
   winner not recorded). Fixed `${ROW()}` placeholder on finished cards
   (7 live cards), stale-champion crown, "live" picker labels. 0 grade
   changes; check.sh PASS incl. new switchover.js.
+- 2026-11-27 (live with Chip): Privacy + Terms drafts → v5.4. Needs Chip's
+  name, contact email and state before merge.
