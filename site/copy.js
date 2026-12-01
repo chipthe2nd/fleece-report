@@ -54,6 +54,12 @@
   const isFresh = (trade) => !!(LIVE && trade && typeof trade.week === 'number' && trade.week + 1 > LIVE);
 
   const pick = (arr, seed) => arr[hashStr(String(seed)) % arr.length];
+
+  // The methodology quotes the playoff weight scoring.js actually uses. In
+  // Node each site/ copy reads its own sibling, not whichever loaded last.
+  const SCORING = (typeof module !== 'undefined' && module.exports && typeof require === 'function')
+    ? require('./scoring.js') : global.SleeperScoring;
+  const PLAYOFF_PCT = Math.round((((SCORING && SCORING.PLAYOFF_WEIGHT) || 1.15) - 1) * 100);
   const f1 = (x) => (x >= 0 ? '+' : '') + x.toFixed(1);
   const abs1 = (x) => Math.abs(x).toFixed(1);
   const r0 = (x) => Math.round(x).toLocaleString();
@@ -472,7 +478,20 @@
         `Both sides walked away whole. ${abs1(F.margin)} points of daylight across months of football is a rounding error with a trade number.`,
         `Officially, ${nm(W.rosterId)} won this by ${abs1(F.margin)} points. Unofficially, nobody won anything, and both managers get to keep saying they did.`,
       ], seed + 'even'));
-    } else if (F.isBlowout && F.winnerBest) {
+    } else if (F.isBlowout && !F.winnerBest) {
+      // Fleeced without a single player coming back: the winner's whole haul
+      // was picks and/or FAAB. "Simply got the better player" would be false.
+      const extras = [];
+      const np = (W.picks || []).length;
+      if (np) extras.push(np === 1 ? 'a draft pick' : `${NUM[np] || np} draft picks`);
+      const faab = (W.faabIn || []).reduce((a, f) => a + (Number(f.amount) || 0), 0);
+      if (faab) extras.push(`$${faab} of FAAB`);
+      const haul = extras.length ? extras.join(' and ') : 'nothing anyone could start';
+      lines.push(pick([
+        `${nm(W.rosterId)} didn't take a single player out of this deal — just ${haul} — and still fleeced ${nm(L.rosterId)} by ${abs1(F.margin)} points of value. Sometimes the best move is letting the other side have the players.`,
+        `No player came back to ${nm(W.rosterId)} here, only ${haul}. It was still a fleecing: what ${nm(L.rosterId)} took on was worth ${abs1(F.margin)} points less than what they gave up.`,
+      ], seed + 'blowout-extras'));
+    } else if (F.isBlowout) {
       // Three kinds of fleecing, and the sentence has to match the numbers:
       //   (a) the star simply buried the other side's whole return;
       //   (b) the other side got real production and STILL lost, because
@@ -865,7 +884,7 @@
     methodologyBody: [
       'Two things decide a grade. The first is the exchange: what the players, picks and FAAB you received went on to produce, measured against what a freely available replacement would have given you, and including whatever you later flipped them for. That side of the ledger is zero-sum — one team’s gain is exactly the other’s loss.',
       'The second is what you actually did with it: points your acquisitions scored while in your starting lineup, per week you owned them. This half is not zero-sum. Both teams can win a trade, and a manager who never starts the player he traded for cannot.',
-      'Playoff weeks count for a fifth more. Draft picks are valued from this league’s own draft history and discounted, because a pick is a coin flip and a player is not. FAAB is priced as a share of a full budget.',
+      `Playoff weeks count for ${PLAYOFF_PCT}% more. Draft picks are valued from this league’s own draft history and discounted, because a pick is a coin flip and a player is not. FAAB is priced as a share of a full budget.`,
       'A side that moved its haul on again within a week is not graded — there isn’t enough season in it to judge. A trade that was undone within days, every player sent straight back, is shown once as a round trip and counts for nothing.',
     ],
     inProgress: (week, partial) => `Season in progress — verdicts cover weeks 1–${week}${partial ? ` (week ${partial} counts once its games are final)` : ''} and are subject to further embarrassment.`,

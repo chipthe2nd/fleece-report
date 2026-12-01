@@ -785,8 +785,13 @@ h1.title .title-gold { color: var(--gold-bright); }
   .trade-card-roundtrip .stamp-roundtrip { right: 16px; top: 10px; }
 
   .timelapse { padding: 22px 14px 20px; }
-  .timelapse-row { grid-template-columns: 24px minmax(90px, 1fr) 54px; }
-  .timelapse-row .timelapse-bar-wrap { display: none; }
+  /* The trade-value bar the caption describes drops to a slim second row
+   * instead of disappearing. Row height is matched by ROW_H in render.js. */
+  .timelapse-row {
+    grid-template-columns: 24px minmax(90px, 1fr) 54px;
+    row-gap: 4px; align-content: center;
+  }
+  .timelapse-row .timelapse-bar-wrap { grid-column: 1 / -1; height: 5px; }
   .timelapse-name { font-size: 15px; }
   .timelapse-bar { flex-wrap: wrap; }
 

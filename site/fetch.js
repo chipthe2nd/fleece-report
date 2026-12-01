@@ -53,26 +53,45 @@
 
   // ------------------------------------------------------------------ http
 
-  async function getJSON(url, what) {
-    let res;
-    try {
-      res = await fetch(url);
-    } catch (e) {
-      const err = new Error(`Couldn't reach Sleeper while loading ${what}. Check your connection and try again.`);
-      err.kind = 'network';
-      throw err;
+  // A load fans out ~60 requests; one dropped connection or a brief 429/5xx
+  // used to fail the whole report. Retry those a bounded number of times
+  // with exponential backoff, and never let a hung request hang the page.
+  const HTTP_ATTEMPTS = 3;
+  const HTTP_BASE_MS = 400;
+  const HTTP_TIMEOUT_MS = 20000;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const timeoutSignal = (ms) => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout
+    ? AbortSignal.timeout(ms) : undefined);
+  const retryable = (status) => status === 429 || status >= 500;
+
+  async function getJSON(url, what, opts) {
+    const o = opts || {};
+    const attempts = o.attempts || HTTP_ATTEMPTS;
+    const baseMs = o.baseMs !== undefined ? o.baseMs : HTTP_BASE_MS;
+    for (let i = 0; ; i++) {
+      const last = i >= attempts - 1;
+      let res;
+      try {
+        res = await fetch(url, { signal: timeoutSignal(o.timeoutMs || HTTP_TIMEOUT_MS) });
+      } catch (e) {
+        if (!last) { await sleep(baseMs * 2 ** i); continue; }
+        const err = new Error(`Couldn't reach Sleeper while loading ${what}. Check your connection and try again.`);
+        err.kind = 'network';
+        throw err;
+      }
+      if (res.status === 404) {
+        const err = new Error(`Sleeper returned nothing for ${what}.`);
+        err.kind = 'notfound';
+        throw err;
+      }
+      if (!res.ok) {
+        if (!last && retryable(res.status)) { await sleep(baseMs * 2 ** i); continue; }
+        const err = new Error(`Sleeper answered ${res.status} while loading ${what}.`);
+        err.kind = 'http';
+        throw err;
+      }
+      return res.json();
     }
-    if (res.status === 404) {
-      const err = new Error(`Sleeper returned nothing for ${what}.`);
-      err.kind = 'notfound';
-      throw err;
-    }
-    if (!res.ok) {
-      const err = new Error(`Sleeper answered ${res.status} while loading ${what}.`);
-      err.kind = 'http';
-      throw err;
-    }
-    return res.json();
   }
 
   // A GET whose failure is not fatal — used for the optional extras (draft
@@ -167,6 +186,16 @@
     const tue = 5 * 86400000 + 9 * 3600000;
     if (now < k + tue) return 0;
     return Math.min(99, Math.floor((now - k - tue) / (7 * 86400000)) + 1);
+  }
+
+  /**
+   * The last week worth asking Sleeper about. A finished season gets every
+   * week; an unfinished one stops at the week now being played, instead of
+   * firing ~50 requests for weeks that haven't happened.
+   */
+  function fetchWeekCap(league, nowMs) {
+    if (!league || league.status === 'complete') return LAST_WEEK;
+    return Math.min(LAST_WEEK, lastFinalWeek(league.season, nowMs) + 1);
   }
 
   function effectiveWeek(leg, createdMs, season) {
@@ -447,20 +476,23 @@
       }
       if (tx.adds) {
         for (const pid in tx.adds) {
-          push(pid, { ts, week, kind: 'add', roster: tx.adds[pid] });
+          push(pid, { ts, week, kind: 'add', roster: tx.adds[pid], txType: tx.type });
         }
       }
     }
 
-    // pid -> [[rosterId, startWeek, endWeek, endKind], ...]
+    // pid -> [[rosterId, startWeek, endWeek, endKind, startKind], ...]
     // endKind records HOW the window closed: 'season' (still on that roster
     // at the end of the scoring window), 'trade' (flipped on) or 'drop'
     // (cut). Index 3 is DISPLAY ONLY — no grade reads it, and every existing
     // consumer destructures or indexes 0..2, so appending it is inert.
+    // startKind (index 4) records how the window OPENED: 'trade', 'waiver',
+    // 'free_agent', or 'initial' (held since before the log starts). The FAAB
+    // anchor reads it so a traded-in star never counts as a waiver pickup.
     const windows = {};
-    const addWindow = (pid, rosterId, sw, ew, endKind) => {
+    const addWindow = (pid, rosterId, sw, ew, endKind, startKind) => {
       if (!windows[pid]) windows[pid] = [];
-      windows[pid].push([rosterId, sw, ew, endKind || null]);
+      windows[pid].push([rosterId, sw, ew, endKind || null, startKind || 'initial']);
     };
 
     for (const [pid, evs] of events) {
@@ -472,25 +504,26 @@
         if (ev.kind === 'drop') {
           const endKind = ev.txType === 'trade' ? 'trade' : 'drop';
           if (open) {
-            addWindow(pid, open.roster, open.sw, ev.week, endKind);
+            addWindow(pid, open.roster, open.sw, ev.week, endKind, open.startKind);
             open = null;
           } else {
             // First tracked event gives this player up: he was owned by that
-            // roster since week 1 or earlier.
-            addWindow(pid, ev.roster, 1, ev.week, endKind);
+            // roster since week 1 or earlier. A week-0 (offseason) give-up
+            // means he was never held in-season, so no [r, 1, 0] span.
+            if (ev.week >= 1) addWindow(pid, ev.roster, 1, ev.week, endKind, 'initial');
           }
         } else { // add
-          if (open) addWindow(pid, open.roster, open.sw, ev.week, null); // defensive
-          open = { roster: ev.roster, sw: ev.week };
+          if (open) addWindow(pid, open.roster, open.sw, ev.week, null, open.startKind); // defensive
+          open = { roster: ev.roster, sw: ev.week, startKind: ev.txType };
         }
       }
-      if (open) addWindow(pid, open.roster, open.sw, maxWeek, 'season');
+      if (open) addWindow(pid, open.roster, open.sw, maxWeek, 'season', open.startKind);
     }
 
     // Players on current rosters that never appear in the log: held all season.
     for (const rosterId in currentRosterPlayers) {
       for (const pid of currentRosterPlayers[rosterId]) {
-        if (!events.has(pid)) addWindow(pid, Number(rosterId), 1, maxWeek, 'season');
+        if (!events.has(pid)) addWindow(pid, Number(rosterId), 1, maxWeek, 'season', 'initial');
       }
     }
     return windows;
@@ -516,6 +549,14 @@
         t.week,
         Object.entries(t.adds || {}).sort(),
         Object.entries(t.drops || {}).sort(),
+        // Pick-only and FAAB-only trades have no adds/drops; without these
+        // two distinct deals in one week would collide and one be dropped.
+        (t.picks || [])
+          .map((p) => [p.season, p.round, p.roster_id, p.previous_owner_id, p.owner_id])
+          .map((p) => JSON.stringify(p)).sort(),
+        (t.faab || [])
+          .map((f) => [f.sender, f.receiver, f.amount])
+          .map((f) => JSON.stringify(f)).sort(),
       ]);
       const prev = byKey.get(key);
       if (!prev) {
@@ -568,7 +609,11 @@
     return out;
   }
 
-  function championshipWeek(bracket, playoffStart, roundType) {
+  function championshipWeek(bracket, playoffStart, roundType, settings) {
+    // No bracket yet (pre-playoffs, or the fetch failed): the league's own
+    // playoff settings say how many rounds there are; the 3-round fallback
+    // put a 4-team league's title game a week late.
+    if ((!Array.isArray(bracket) || !bracket.length) && settings) return estTitleWeek(settings);
     const rounds = bracketRounds(bracket);
     const last = roundWeeks(playoffStart, roundType, rounds, rounds);
     return last[last.length - 1];
@@ -623,15 +668,17 @@
       getJSON(`${API}/league/${targetId}/users`, 'the managers'),
     ]);
 
+    const lastFetchWeek = fetchWeekCap(league, opts.now);
+
     // Transactions: per-week endpoint. WEEK 0 IS INCLUDED — dynasty offseason
     // and draft-day trades live there and v3 never asked for them.
     let txDone = 0;
     const txWeeks = await Promise.all(
-      range(0, LAST_WEEK).map((w) =>
+      range(0, lastFetchWeek).map((w) =>
         getJSON(`${API}/league/${targetId}/transactions/${w}`, `week ${w} transactions`)
           .then((txs) => {
             txDone++;
-            onProgress({ stage: 'transactions', detail: `Pulling transactions, ${txDone} of ${LAST_WEEK + 1}…`, done: txDone, total: LAST_WEEK + 1 });
+            onProgress({ stage: 'transactions', detail: `Pulling transactions, ${txDone} of ${lastFetchWeek + 1}…`, done: txDone, total: lastFetchWeek + 1 });
             return (txs || []).map((t) => ({
               id: t.transaction_id,
               type: t.type,
@@ -657,11 +704,11 @@
     // these fields away after using the row totals for the timelapse.
     let muDone = 0;
     const matchupWeeks = await Promise.all(
-      range(1, LAST_WEEK).map((w) =>
+      range(1, lastFetchWeek).map((w) =>
         getJSON(`${API}/league/${targetId}/matchups/${w}`, `week ${w} matchups`)
           .then((rows) => {
             muDone++;
-            onProgress({ stage: 'matchups', detail: `Pulling matchups, week ${muDone} of ${LAST_WEEK}…`, done: muDone, total: LAST_WEEK });
+            onProgress({ stage: 'matchups', detail: `Pulling matchups, week ${muDone} of ${lastFetchWeek}…`, done: muDone, total: lastFetchWeek });
             return {
               week: w,
               rows: (rows || []).map((r) => {
@@ -688,11 +735,11 @@
     // Weekly stats for every player.
     let stDone = 0;
     const statWeeks = await Promise.all(
-      range(1, LAST_WEEK).map((w) =>
+      range(1, lastFetchWeek).map((w) =>
         getJSON(`${API}/stats/nfl/regular/${season}/${w}`, `week ${w} stats`)
           .then((s) => {
             stDone++;
-            onProgress({ stage: 'stats', detail: `Pulling player stats, week ${stDone} of ${LAST_WEEK}…`, done: stDone, total: LAST_WEEK });
+            onProgress({ stage: 'stats', detail: `Pulling player stats, week ${stDone} of ${lastFetchWeek}…`, done: stDone, total: lastFetchWeek });
             return { week: w, stats: s || {} };
           })
       )
@@ -709,11 +756,17 @@
         type: d0.type,
         rounds: (d0.settings && d0.settings.rounds) || null,
         season: d0.season,
+        slotToRoster: null,
       };
+      // slot_to_roster_id lives on the single-draft endpoint, not the list.
+      // It maps a traded pick's original owner to its exact draft slot.
+      const full = await getSoft(`${API}/draft/${d0.draft_id}`);
+      if (full && full.slot_to_roster_id) draftMeta.slotToRoster = full.slot_to_roster_id;
       const picks = await getSoft(`${API}/draft/${d0.draft_id}/picks`);
       if (Array.isArray(picks)) {
         draftPicks = picks.map((p) => ({
-          round: p.round, pickNo: p.pick_no, pid: p.player_id, rosterId: p.roster_id,
+          round: p.round, pickNo: p.pick_no, draftSlot: p.draft_slot,
+          pid: p.player_id, rosterId: p.roster_id,
         }));
       }
     }
@@ -765,7 +818,7 @@
 
     // --- the scoring window ----------------------------------------------
     const playoffWeekStart = settings.playoff_week_start || 15;
-    const titleWeek = championshipWeek(bracket, playoffWeekStart, settings.playoff_round_type);
+    const titleWeek = championshipWeek(bracket, playoffWeekStart, settings.playoff_round_type, settings);
     const seasonComplete = league.status === 'complete' || lastScoredWeek >= titleWeek;
     // Never score past the league's own title game, and never past the last
     // week actually played.
@@ -941,7 +994,7 @@
     loadLeague, loadSeasonChain, defaultSeason, findNewerSeasons, findUserLeagues, newestSeason, identifyId,
     buildOwnership, dedupeTrades, championshipWeek, bracketRounds, roundWeeks, pointsFor,
     effectiveWeek, kickoffThursday, lastFinalWeek, estTitleWeek, seasonOver,
-    SKILL, LAST_WEEK,
+    SKILL, LAST_WEEK, getJSON, fetchWeekCap,
   };
   global.SleeperFetch = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
