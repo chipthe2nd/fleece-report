@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- Source for site/og-image.png, the link-preview card shown in iMessage,
+     GroupMe, Sleeper chat, etc. Regenerate with: node tools/make-og-image.js
+     1200×630 (the size every chat app crops to). No league data on it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --field: #0F2E1E; --field-deep: #0A2116; --panel: #123524;
+    --paper: #F3EFE4; --paper-dim: #C9C3B0; --gold: #C9A44C; --gold-dim: #8A7439;
+    --gold-bright: #E4C874; --red-bright: #D0685A; --green-bright: #5BB37E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: radial-gradient(ellipse at 50% 0%, #17402a 0%, var(--field) 55%, var(--field-deep) 100%);
+    color: var(--paper); font-family: "Barlow", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .frame {
+    position: absolute; inset: 22px; border: 2px solid var(--gold-dim); border-radius: 6px;
+  }
+  .frame::after {
+    content: ""; position: absolute; inset: 8px; border: 1px solid rgba(201,164,76,.35); border-radius: 3px;
+  }
+  .wrap { position: relative; text-align: center; width: 1040px; }
+  .rule {
+    display: flex; align-items: center; gap: 22px; justify-content: center;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 600; letter-spacing: .42em;
+    font-size: 24px; color: var(--gold); text-transform: uppercase;
+  }
+  .rule::before, .rule::after {
+    content: ""; height: 7px; width: 210px;
+    border-top: 2px solid var(--gold); border-bottom: 2px solid var(--gold);
+  }
+  h1 {
+    margin-top: 14px; font-family: "Barlow Condensed", sans-serif; font-weight: 700;
+    font-size: 168px; line-height: .9; letter-spacing: .01em; text-transform: uppercase;
+  }
+  h1 span { color: var(--gold-bright); }
+  .sub { margin-top: 18px; font-size: 34px; color: var(--paper-dim); }
+  .row { margin-top: 36px; display: flex; align-items: center; justify-content: center; gap: 26px; }
+  .grade {
+    width: 104px; height: 104px; border: 3px solid var(--gold); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 80px; color: var(--gold-bright);
+  }
+  .grade.f { border-color: var(--red-bright); color: var(--red-bright); }
+  .word {
+    font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 30px;
+    letter-spacing: .14em; text-transform: uppercase; color: var(--gold); text-align: left; white-space: nowrap;
+  }
+  .word.f { color: var(--red-bright); }
+  .vs { font-family: "IBM Plex Mono", monospace; font-size: 28px; color: var(--paper-dim); margin: 0 10px; }
+  .stamp {
+    margin-left: 18px; transform: rotate(-7deg);
+    border: 4px solid var(--red-bright); border-radius: 6px; padding: 6px 18px 4px;
+    font-family: "Barlow Condensed", sans-serif; font-weight: 700; font-size: 46px;
+    letter-spacing: .2em; color: var(--red-bright);
+  }
+</style>
+</head>
+<body>
+  <div class="frame"></div>
+  <div class="wrap">
+    <div class="rule">Est. in hindsight</div>
+    <h1>The Fleece <span>Report</span></h1>
+    <p class="sub">Every trade in your Sleeper league, graded in hindsight.</p>
+    <div class="row">
+      <div class="grade">A</div><div class="word">Clear win</div>
+      <div class="vs">vs</div>
+      <div class="grade f">F</div><div class="word f">Disaster</div>
+      <div class="stamp">FLEECED</div>
+    </div>
+  </div>
+</body>
+</html>

@@ -44,7 +44,9 @@
   function setSeasonState(meta) {
     LIVE = meta && !meta.seasonComplete ? (meta.maxWeek || null) : null;
   }
-  const ROW = () => (LIVE ? 'since the deal' : '${ROW()}');
+  // v5.5: the finished-season branch had printed a literal "${ROW()}" on
+  // every completed season's card since v5.0.
+  const ROW = () => (LIVE ? 'since the deal' : 'the rest of the way');
   const ROS = () => (LIVE ? 'since the deal' : 'over the rest of the season');
   const ALL = () => (LIVE ? 'so far this season' : 'all season');
   // A trade too recent to have two graded weeks yet. Ungraded because the
@@ -919,6 +921,9 @@
     errShortNumber: (n) => `${n} is too short to be a Sleeper league ID — those run 18 or 19 digits. If it’s from ESPN or Yahoo, we only read Sleeper leagues for now. Otherwise, type your Sleeper username.`,
     errSport: (sport) => `That’s a Sleeper ${String(sport).toUpperCase()} league. The Fleece Report only grades football trades. Paste an NFL league, or type your username and pick one.`,
 
+    // v5.3: browser-tab / share-sheet title once a report is on screen.
+    docTitle: (name, season) => `${name} ${season}: every trade, graded — The Fleece Report`,
+
     // v5.2: first-visit panel, shown before any report is on screen.
     welcomeKicker: 'How it works',
     welcomeSteps: [
@@ -942,7 +947,7 @@
     pickNote: (n, season) => `Found ${n} leagues for the ${season} season. Pick one to grade its trades.`,
     pickMeta: (l) => [
       `${l.teams} teams`,
-      l.status === 'complete' ? 'final'
+      l.status === 'complete' || l.over ? 'final'
         : l.live && l.finalWeeks >= 1 ? `live · thru wk ${Math.min(l.finalWeeks, 18)}`
           : 'not started',
     ].join(' · '),

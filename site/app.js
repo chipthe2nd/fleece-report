@@ -196,6 +196,9 @@
       };
 
       R.renderResults(root, dataset, analysis, onPickSeason);
+      // v5.3: the tab title (and what Safari's share sheet suggests) names
+      // the league. Chat-app previews can't see this — they don't run JS.
+      document.title = C.docTitle(dataset.meta.name, dataset.meta.season);
 
       // Keep the URL shareable, including which season is being shown. A
       // #trade-N hash (a shared card) is preserved.

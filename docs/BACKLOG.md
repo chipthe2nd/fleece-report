@@ -12,12 +12,10 @@ decision or action from Chip before the agent can finish them.
    superflex, TE premium, 3+ team trades, leagues with zero trades, leagues
    mid-playoffs. Fix anything that breaks or reads wrong. **[Chip]** send a few
    real league IDs from friends' leagues to test with.
-3. **Link previews for group chats.** Open Graph / Twitter tags and a preview
-   image so a shared link (and a shared `#trade-N` card link) looks good in
-   iMessage, GroupMe, and Sleeper chat.
-4. **Privacy Policy + Terms pages (drafts).** Must exist before collecting
-   emails. Agent drafts plain-English pages and links them in the footer;
-   **[Chip]** reviews and approves the wording.
+3. **[Chip] Live site address for link previews.** v5.3 shipped the card
+   with a relative image path; send the URL to make it absolute + add og:url.
+4. **[Chip] Fill in Privacy/Terms placeholders** (name, contact email,
+   state) and approve the wording (v5.4). Lawyer review before email capture.
 5. **Email capture.** "Get your league's final Fleece Report when the season
    ends" signup after a report renders. **[Chip]** pick the provider
    (Netlify Forms is the zero-setup option if the site is on Netlify; or an
@@ -25,10 +23,7 @@ decision or action from Chip before the agent can finish them.
 6. **Count leagues analyzed.** Needs a privacy-friendly counter.
    **[Chip]** pick: Netlify Analytics (paid), Plausible / GoatCounter, or a
    tiny count via Netlify Functions. Disclose it in the Privacy Policy.
-7. **End-of-season switch-over check.** When week 17 goes final, the 2026
-   report should flip to completed-season wording on its own (v5.0 logic).
-   Simulate it against the 2026 fixture and fix any leftover "so far" copy.
-8. **Data credits line** in the footer (Sleeper; nflverse and Fantasy Football
+7. **Data credits line** in the footer (Sleeper; nflverse and Fantasy Football
    Calculator once Foresight ships).
 
 ## Next — Foresight vs Hindsight (approved Nov 21)
@@ -44,6 +39,9 @@ decision or action from Chip before the agent can finish them.
 ## Later — roadmap
 
 - Phone back button returns to the username league list (history.pushState).
+- **[Chip] Per-league / per-trade preview cards** ("Trade 5: lennysins
+  fleeced ReedH01" in the unfurl). Needs a Netlify Function (backend) — breaks
+  the static-only rule, so it's your call.
 - Single-trade lookup (funnel / shareability).
 - Retroactive draft grading (proprietary ADP baseline).
 - Dynasty support (needs offseason trade ingestion + pick scoring first).
@@ -68,6 +66,18 @@ decision or action from Chip before the agent can finish them.
   Follow-ups: **[Chip]** 1.2× playoff weight — instructions say winners-bracket
   rosters only, code weights everyone (grade-moving either way); phone back
   button after picking a league; title-week fallback before the bracket exists.
+
+- v5.5 (Nov 28): end-of-season switch-over. Fixed a raw `${ROW()}` on 7
+  finished-season cards (live today), a stale champion crown between the
+  title game and Sleeper's status flip, and "live" picker labels on a
+  finished season. `tests/switchover.js` replays the flip on Cam's 2025.
+  Follow-up: replay a week-16-title league once we have one.
+
+- v5.3 (Nov 27): link previews — preview card image, Open Graph/Twitter tags,
+  FR icon, league name in the tab title.
+
+- v5.4 (Nov 27): Privacy Policy + Terms drafts, linked in the footer; test
+  that keeps the policy honest (no cookies/storage/new hosts).
 
 - v5.2 (Nov 27): first-visit "How it works" panel; clear messages for invite
   links, other sites, short numbers, other sports; user IDs and draft links

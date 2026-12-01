@@ -11,3 +11,6 @@ for f in site/*.js; do node --check "$f"; done
 BASE_DIR="$BASE/site" HEAD_DIR="site" node tests/regress.js
 node tests/playoffs.js
 node tests/seasons.js
+node tests/meta.js
+node tests/switchover.js
+node tests/legal.js

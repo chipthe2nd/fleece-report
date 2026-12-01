@@ -270,11 +270,16 @@
     const wrap = el('div', 'season-picker');
     wrap.appendChild(el('span', 'season-label', C2.seasonLabel));
     const list = el('div', 'season-options');
+    let anyLive = false;
     for (const c of chain) {
-      const b = el('button', 'season-opt' +
-        (c.leagueId === dataset.meta.leagueId ? ' season-opt-active' : ''));
+      const active = c.leagueId === dataset.meta.leagueId;
+      // v5.5: once the title game is final the season is over, whatever
+      // Sleeper's status still says (it can sit on post_season for days).
+      const over = c.complete || c.over || (active && dataset.meta.seasonComplete);
+      if (!over && c.live && c.finalWeeks >= 1) anyLive = true;
+      const b = el('button', 'season-opt' + (active ? ' season-opt-active' : ''));
       b.type = 'button';
-      b.textContent = c.complete ? c.season
+      b.textContent = over ? c.season
         : c.live && c.finalWeeks >= 1 ? C2.seasonLive(c.season, Math.min(c.finalWeeks, 18))
           : c.isCurrentSeason ? C2.seasonNotPlayed(c.season)
             : C2.seasonInProgress(c.season);
@@ -283,7 +288,7 @@
       list.appendChild(b);
     }
     wrap.appendChild(list);
-    wrap.appendChild(el('div', 'season-hint', C2.seasonHint));
+    if (anyLive) wrap.appendChild(el('div', 'season-hint', C2.seasonHint));
     return wrap;
   }
 
