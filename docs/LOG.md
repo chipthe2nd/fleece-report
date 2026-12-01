@@ -14,6 +14,8 @@ Newest at the bottom. One entry per run: date, task, PR, result, follow-ups.
 - 2026-11-27 (live with Chip): first-time visitor pass → v5.2 (stacked on
   v5.1, PR #1). How-it-works panel + wrong-input handling. 0 grade changes;
   check.sh PASS; 26/26 headless cases.
+- 2026-11-27 (live with Chip): merged #1 and #2 at Chip's request. Link
+  previews → v5.3. Waiting on the live URL for absolute image links.
 - 2026-11-28: Daily pick #2: end-of-season switch-over → v5.5. Replayed
   Cam's 2025 as live (wk 17 in progress / final with Sleeper not flipped /
   winner not recorded). Fixed `${ROW()}` placeholder on finished cards
