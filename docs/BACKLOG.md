@@ -24,10 +24,7 @@ decision or action from Chip before the agent can finish them.
 6. **Count leagues analyzed.** Needs a privacy-friendly counter.
    **[Chip]** pick: Netlify Analytics (paid), Plausible / GoatCounter, or a
    tiny count via Netlify Functions. Disclose it in the Privacy Policy.
-7. **End-of-season switch-over check.** When week 17 goes final, the 2026
-   report should flip to completed-season wording on its own (v5.0 logic).
-   Simulate it against the 2026 fixture and fix any leftover "so far" copy.
-8. **Data credits line** in the footer (Sleeper; nflverse and Fantasy Football
+7. **Data credits line** in the footer (Sleeper; nflverse and Fantasy Football
    Calculator once Foresight ships).
 
 ## Next — Foresight vs Hindsight (approved Nov 21)
@@ -63,6 +60,12 @@ decision or action from Chip before the agent can finish them.
 - Trade IQ: dropped per the Phase 2 back-test unless Chip wants it back.
 
 ## Done
+
+- v5.5 (Nov 28): end-of-season switch-over. Fixed a raw `${ROW()}` on 7
+  finished-season cards (live today), a stale champion crown between the
+  title game and Sleeper's status flip, and "live" picker labels on a
+  finished season. `tests/switchover.js` replays the flip on Cam's 2025.
+  Follow-up: replay a week-16-title league once we have one.
 
 - v5.3 (Nov 27): link previews — preview card image, Open Graph/Twitter tags,
   FR icon, league name in the tab title.
